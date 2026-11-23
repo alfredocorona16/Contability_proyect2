@@ -66,7 +66,6 @@ export default function App() {
             <Route path="time-tracker" element={<TimeTrackerPage />} />
             <Route path="activities" element={<ActivityHistoryPage />} />
             <Route path="suggestions" element={<SuggestionsPage />} />
-            <Route path="capture" element={<CaptureSettingsPage />} />
             <Route path="obligations" element={<ObligationsPage />} />
             <Route path="calendar" element={<FiscalCalendarPage />} />
             <Route path="notifications" element={<NotificationsPage />} />

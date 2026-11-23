@@ -31,7 +31,6 @@ const nav = (
   { label: 'Registro de tiempos', to: `${base}/time-tracker` },
   { label: 'Historial de actividades', to: `${base}/activities` },
   { label: 'Sugerencias de horas', to: `${base}/suggestions` },
-  { label: 'Mi captura', to: `${base}/capture` },
   ...(withClients
     ? [
         { label: 'Clientes', to: `${base}/clients` },
