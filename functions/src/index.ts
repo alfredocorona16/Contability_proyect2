@@ -1,10 +1,12 @@
-
-import {initializeApp} from "firebase-admin/app";
+import {initializeApp, getApps} from "firebase-admin/app";
 import {getFirestore} from "firebase-admin/firestore";
 import {onSchedule} from "firebase-functions/v2/scheduler";
+import {onRequest} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions";
 
-initializeApp();
+if (!getApps().length) {
+  initializeApp();
+}
 
 const db = getFirestore();
 const TIME_ZONE = "America/Mexico_City";
@@ -37,6 +39,15 @@ interface NotificationDetails {
 }
 
 /**
+ * Normaliza un telefono a los ultimos 10 digitos.
+ * @param {string} raw Telefono original.
+ * @return {string} Telefono de 10 digitos.
+ */
+function normalizePhone10(raw: string): string {
+  return (raw || "").replace(/\D/g, "").slice(-10);
+}
+
+/**
  * Obtiene la fecha actual en la zona horaria configurada.
  * @return {string} Fecha en formato YYYY-MM-DD.
  */
@@ -55,15 +66,12 @@ function localToday(): string {
 }
 
 /**
- * Calcula los dias restantes hasta el vencimiento.
- * @param {string} dueDate Fecha de vencimiento.
+ * Calcula los dias restantes hasta la fecha limite.
+ * @param {string} dueDate Fecha limite.
  * @param {string} today Fecha actual.
  * @return {number|null} Dias restantes o null.
  */
-function daysUntil(
-  dueDate: string,
-  today: string
-): number | null {
+function daysUntil(dueDate: string, today: string): number | null {
   const pattern = /^\d{4}-\d{2}-\d{2}$/;
 
   if (!pattern.test(dueDate)) {
@@ -85,32 +93,23 @@ function daysUntil(
 }
 
 /**
- * Determina el tipo de alerta.
+ * Determina el tipo de alerta segun los dias restantes.
  * @param {number} days Dias restantes.
  * @return {AlertType|null} Tipo de alerta.
  */
 function alertType(days: number): AlertType | null {
-  if (days < 0) {
-    return "OVERDUE";
-  }
-
-  if (days <= 3) {
-    return "URGENT";
-  }
-
-  if (days <= 7) {
-    return "PREVENTIVE";
-  }
-
+  if (days < 0) return "OVERDUE";
+  if (days <= 3) return "URGENT";
+  if (days <= 7) return "PREVENTIVE";
   return null;
 }
 
 /**
- * Genera el contenido de una notificacion.
- * @param {string} taskTitle Nombre de la tarea.
+ * Construye el titulo, mensaje y nivel de notificacion.
+ * @param {string} taskTitle Titulo de la tarea.
  * @param {number} days Dias restantes.
  * @param {AlertType} type Tipo de alerta.
- * @return {NotificationDetails} Contenido generado.
+ * @return {NotificationDetails} Datos de notificacion.
  */
 function notificationDetails(
   taskTitle: string,
@@ -121,8 +120,7 @@ function notificationDetails(
     return {
       title: "Tarea vencida",
       message:
-        `La tarea "${taskTitle}" tiene ` +
-        `${Math.abs(days)} dia(s) de retraso.`,
+        `La tarea "${taskTitle}" tiene ${Math.abs(days)} dia(s) de retraso.`,
       level: "URGENT",
     };
   }
@@ -140,15 +138,14 @@ function notificationDetails(
 
   return {
     title: "Proximo vencimiento",
-    message:
-      `La tarea "${taskTitle}" vence en ${days} dia(s).`,
+    message: `La tarea "${taskTitle}" vence en ${days} dia(s).`,
     level: "WARNING",
   };
 }
 
 /**
- * Revisa tareas y genera notificaciones por vencimiento.
- * @return {Promise<void>} Resultado de la revision.
+ * Revisa tareas activas y genera notificaciones de vencimiento.
+ * @return {Promise<void>} Promesa resuelta al terminar.
  */
 export async function processTaskDeadlines(): Promise<void> {
   const today = localToday();
@@ -167,8 +164,7 @@ export async function processTaskDeadlines(): Promise<void> {
       const task = taskDoc.data() as TaskData;
 
       if (
-        (task.status !== "PENDING" &&
-          task.status !== "IN_PROGRESS") ||
+        (task.status !== "PENDING" && task.status !== "IN_PROGRESS") ||
         !task.dueDate ||
         typeof task.dueDate !== "string"
       ) {
@@ -204,7 +200,6 @@ export async function processTaskDeadlines(): Promise<void> {
 
         if (projectDoc.exists) {
           const project = projectDoc.data() as ProjectData;
-
           if (
             typeof project.supervisorId === "string" &&
             project.supervisorId.trim()
@@ -216,151 +211,93 @@ export async function processTaskDeadlines(): Promise<void> {
 
       for (const userId of recipients) {
         try {
-          const result = await db.runTransaction(
-            async (transaction) => {
-              const currentDoc =
-                await transaction.get(taskDoc.ref);
+          const result = await db.runTransaction(async (transaction) => {
+            const currentDoc = await transaction.get(taskDoc.ref);
+            const currentTask = currentDoc.data() as TaskData | undefined;
 
-              const currentTask =
-                currentDoc.data() as TaskData | undefined;
-
-              if (!currentTask) {
-                return false;
-              }
-
-              if (
-                currentTask.status !== "PENDING" &&
-                currentTask.status !== "IN_PROGRESS"
-              ) {
-                return false;
-              }
-
-              if (
-                typeof currentTask.dueDate !== "string"
-              ) {
-                return false;
-              }
-
-              const currentDays = daysUntil(
-                currentTask.dueDate,
-                today
-              );
-
-              if (currentDays === null) {
-                return false;
-              }
-
-              const currentType = alertType(currentDays);
-
-              if (!currentType) {
-                return false;
-              }
-
-              const isAssignee =
-                currentTask.assignedUserId === userId;
-
-              let isSupervisor = false;
-
-              if (
-                !isAssignee &&
-                currentDays <= 3 &&
-                currentTask.projectId
-              ) {
-                const projectRef = db
-                  .collection("projects")
-                  .doc(currentTask.projectId);
-
-                const projectDoc =
-                  await transaction.get(projectRef);
-
-                if (projectDoc.exists) {
-                  const project =
-                    projectDoc.data() as ProjectData;
-
-                  isSupervisor =
-                    project.supervisorId === userId;
-                }
-              }
-
-              if (!isAssignee && !isSupervisor) {
-                return false;
-              }
-
-              const userRef = db
-                .collection("users")
-                .doc(userId);
-
-              const userDoc =
-                await transaction.get(userRef);
-
-              if (!userDoc.exists) {
-                return false;
-              }
-
-              const user =
-                userDoc.data() as UserData;
-
-              if (user.active !== true) {
-                return false;
-              }
-
-              const notificationId = [
-                "deadline",
-                taskDoc.id,
-                userId,
-                currentTask.dueDate,
-                currentType,
-              ].join("_");
-
-              const notificationRef = db
-                .collection("notifications")
-                .doc(notificationId);
-
-              const existing =
-                await transaction.get(notificationRef);
-
-              if (existing.exists) {
-                return false;
-              }
-
-              const details = notificationDetails(
-                currentTask.title || "Sin titulo",
-                currentDays,
-                currentType
-              );
-
-              transaction.create(notificationRef, {
-                userId,
-                title: details.title,
-                message: details.message,
-                level: details.level,
-                read: false,
-                createdAt: Date.now(),
-              });
-
-              return true;
+            if (
+              !currentTask ||
+              (currentTask.status !== "PENDING" &&
+                currentTask.status !== "IN_PROGRESS") ||
+              typeof currentTask.dueDate !== "string"
+            ) {
+              return false;
             }
-          );
+
+            const currentDays = daysUntil(currentTask.dueDate, today);
+            if (currentDays === null) return false;
+
+            const currentType = alertType(currentDays);
+            if (!currentType) return false;
+
+            const isAssignee = currentTask.assignedUserId === userId;
+            let isSupervisor = false;
+
+            if (!isAssignee && currentDays <= 3 && currentTask.projectId) {
+              const projectRef = db
+                .collection("projects")
+                .doc(currentTask.projectId);
+              const projectDoc = await transaction.get(projectRef);
+              if (projectDoc.exists) {
+                const project = projectDoc.data() as ProjectData;
+                isSupervisor = project.supervisorId === userId;
+              }
+            }
+
+            if (!isAssignee && !isSupervisor) {
+              return false;
+            }
+
+            const userRef = db.collection("users").doc(userId);
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists) return false;
+
+            const user = userDoc.data() as UserData;
+            if (user.active !== true) return false;
+
+            const notificationId = [
+              "deadline",
+              taskDoc.id,
+              userId,
+              currentTask.dueDate,
+              currentType,
+            ].join("_");
+
+            const notificationRef = db
+              .collection("notifications")
+              .doc(notificationId);
+            const existing = await transaction.get(notificationRef);
+            if (existing.exists) return false;
+
+            const details = notificationDetails(
+              currentTask.title || "Sin titulo",
+              currentDays,
+              currentType
+            );
+
+            transaction.create(notificationRef, {
+              userId,
+              title: details.title,
+              message: details.message,
+              level: details.level,
+              read: false,
+              createdAt: Date.now(),
+            });
+
+            return true;
+          });
 
           if (result) {
             created++;
           }
         } catch (error) {
           errors++;
-
-          logger.error(
-            `Error al notificar tarea ${taskDoc.id}`,
-            {userId, error}
-          );
+          logger.error(`Error al notificar tarea ${taskDoc.id}`, {userId, error});
         }
       }
     } catch (error) {
       errors++;
-
-      logger.error(
-        `Error al revisar tarea ${taskDoc.id}`,
-        error
-      );
+      logger.error(`Error al revisar tarea ${taskDoc.id}`, error);
     }
   }
 
@@ -386,8 +323,84 @@ export const checkTaskDeadlines = onSchedule(
     region: "us-central1",
     retryCount: 0,
   },
-  processTaskDeadlines
+  async () => {
+    await processTaskDeadlines();
+  }
+);
 
+export const twilioCallWebhook = onRequest(
+  {region: "us-central1"},
+  async (req, res) => {
+    const callSid = String(req.body?.CallSid || "");
+    const callStatus = String(req.body?.CallStatus || "");
+    const fromRaw = String(req.body?.From || "");
+    const toRaw = String(req.body?.To || "");
+    const durationRaw = String(req.body?.CallDuration || "0");
+    const durationSec = parseInt(durationRaw, 10) || 0;
+
+    const clientPhone10 = normalizePhone10(fromRaw);
+    const accountantPhone10 = normalizePhone10(toRaw);
+
+    if (!callSid || !clientPhone10) {
+      res.status(400).send("Faltan datos de llamada");
+      return;
+    }
+
+    const clientSnap = await db
+      .collection("clients")
+      .where("phoneNormalized", "==", clientPhone10)
+      .limit(1)
+      .get();
+
+    if (clientSnap.empty) {
+      res.status(200).type("text/xml").send("<Response></Response>");
+      return;
+    }
+
+    const clientDoc = clientSnap.docs[0];
+    const clientData = clientDoc.data() as {name?: string};
+
+    const userSnap = await db
+      .collection("users")
+      .where("assignedPhone10", "==", accountantPhone10)
+      .limit(1)
+      .get();
+
+    const accountantId = userSnap.empty ? "unassigned" : userSnap.docs[0].id;
+    const callLogRef = db.collection("callLogs").doc(callSid);
+
+    if (callStatus === "in-progress") {
+      await callLogRef.set(
+        {
+          callSid,
+          clientId: clientDoc.id,
+          clientName: clientData.name || "Cliente Registrado",
+          clientPhone: clientPhone10,
+          accountantId,
+          status: "active",
+          startedAt: new Date(),
+          durationSeconds: 0,
+          deadMinutes: 0,
+        },
+        {merge: true}
+      );
+    }
+
+    if (callStatus === "completed") {
+      const deadMinutes = durationSec > 0 ? Math.ceil(durationSec / 60) : 0;
+      await callLogRef.set(
+        {
+          status: "completed",
+          endedAt: new Date(),
+          durationSeconds: durationSec,
+          deadMinutes,
+        },
+        {merge: true}
+      );
+    }
+
+    res.status(200).type("text/xml").send("<Response></Response>");
+  }
 );
 
 export {notifyTaskEvents} from "./taskNotifications";
