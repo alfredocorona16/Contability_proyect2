@@ -75,10 +75,24 @@ service cloud.firestore {
         'SUPERUSER'
       ]);
 
-      allow write: if hasAnyRole([
+      allow create, delete: if hasAnyRole([
         'ADMIN',
         'SUPERUSER'
       ]);
+
+      allow update: if hasAnyRole([
+        'ADMIN',
+        'SUPERUSER'
+      ])
+      || (
+        hasAnyRole(['OPERATOR', 'SUPERVISOR'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'lat',
+          'lng',
+          'radiusMeters',
+          'addressLabel'
+        ])
+      );
     }
 
     // ==========================================
@@ -518,15 +532,14 @@ service cloud.firestore {
       ]);
     }
 
-    // ===================================
-
-    // HU-41: CONFIGURACION DEL SEMAFORO
+    // ==========================================
+    // HU-41: CONFIGURACION DEL SEMAFORO Y DESPACHO
     // ==========================================
 
     match /settings/{settingId} {
 
-      // Todos los usuarios activos pueden consultar el semaforo.
-      allow read: if settingId == 'semaphore'
+      // Todos los usuarios activos pueden consultar el semaforo y la ubicacion base del despacho.
+      allow read: if settingId in ['semaphore', 'officeLocation']
         && hasAnyRole([
           'OPERATOR',
           'SUPERVISOR',
@@ -534,8 +547,8 @@ service cloud.firestore {
           'SUPERUSER'
         ]);
 
-      // Solo administradores pueden configurar los rangos.
-      allow create, update: if settingId == 'semaphore'
+      // Solo administradores pueden configurar los rangos del semaforo.
+      allow create, update: if (settingId == 'semaphore'
         && hasAnyRole(['ADMIN', 'SUPERUSER'])
         && request.resource.data.keys().hasOnly([
           'redDays',
@@ -549,7 +562,25 @@ service cloud.firestore {
         && request.resource.data.yellowDays is int
         && request.resource.data.redDays >= 0
         && request.resource.data.redDays < request.resource.data.yellowDays
-        && request.resource.data.yellowDays <= 365;
+        && request.resource.data.yellowDays <= 365)
+      || (settingId == 'officeLocation'
+        && hasAnyRole(['ADMIN', 'SUPERUSER'])
+        && request.resource.data.keys().hasOnly([
+          'name',
+          'lat',
+          'lng',
+          'radiusMeters'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name',
+          'lat',
+          'lng',
+          'radiusMeters'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.radiusMeters is number && request.resource.data.radiusMeters >= 5 && request.resource.data.radiusMeters <= 5000);
 
       // No se permite eliminar la configuracion.
       allow delete: if false;
@@ -579,6 +610,54 @@ service cloud.firestore {
         && request.resource.data.domain is string && request.resource.data.domain.size() <= 255
         && request.resource.data.active is bool;
       allow delete: if hasAnyRole(['ADMIN','SUPERUSER']);
+    }
+
+    // ==========================================
+    // CAMPO ABIERTO / RUTAS A CLIENTES (PUNTO A <-> PUNTO B)
+    // ==========================================
+
+    match /fieldRoutes/{routeId} {
+      function validCoordsMap(pt) {
+        return pt is map
+          && pt.lat is number && pt.lat >= -90 && pt.lat <= 90
+          && pt.lng is number && pt.lng >= -180 && pt.lng <= 180;
+      }
+
+      function validRouteStatus(st) {
+        return st in [
+          'OUT_NO_CLIENT',
+          'EN_ROUTE_CLIENT',
+          'WITH_CLIENT',
+          'COMPLETED',
+          'EN_TRASLADO_CLIENTE',
+          'EN_CLIENTE',
+          'EN_RETORNO_DESPACHO',
+          'FINALIZADA'
+        ];
+      }
+
+      allow read: if isSignedIn() && isActive()
+        && (resource.data.userId == request.auth.uid || reviewer());
+
+      allow create: if isSignedIn() && isActive()
+        && request.resource.data.userId == request.auth.uid
+        && validRouteStatus(request.resource.data.status)
+        && validCoordsMap(request.resource.data.originCoords)
+        && (request.resource.data.destinationCoords == null || validCoordsMap(request.resource.data.destinationCoords))
+        && request.resource.data.travelToClientSeconds is number && request.resource.data.travelToClientSeconds >= 0
+        && request.resource.data.stayAtClientSeconds is number && request.resource.data.stayAtClientSeconds >= 0
+        && request.resource.data.returnToOfficeSeconds is number && request.resource.data.returnToOfficeSeconds >= 0;
+
+      allow update: if isSignedIn() && isActive()
+        && (resource.data.userId == request.auth.uid || reviewer())
+        && request.resource.data.userId == resource.data.userId
+        && validRouteStatus(request.resource.data.status)
+        && (request.resource.data.destinationCoords == null || validCoordsMap(request.resource.data.destinationCoords))
+        && request.resource.data.travelToClientSeconds is number && request.resource.data.travelToClientSeconds >= 0
+        && request.resource.data.stayAtClientSeconds is number && request.resource.data.stayAtClientSeconds >= 0
+        && request.resource.data.returnToOfficeSeconds is number && request.resource.data.returnToOfficeSeconds >= 0;
+
+      allow delete: if reviewer();
     }
   }
 }
