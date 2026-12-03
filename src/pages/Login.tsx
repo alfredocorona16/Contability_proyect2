@@ -61,45 +61,35 @@ export default function Login() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: radial-gradient(circle at top left, #1e293b 0%, #0f172a 55%, #020617 100%);
+          background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%);
           padding: 1.5rem;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           color: #f8fafc;
         }
 
-        .modern-login-container {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
+        .modern-login-card {
           width: 100%;
-          max-width: 960px;
-          background: rgba(30, 41, 59, 0.7);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
+          max-width: 440px;
+          background: #0f172a;
           border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 24px;
-          overflow: hidden;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-        }
-
-        .modern-login-form-side {
-          padding: 3rem 2.75rem;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          background: #0f172a;
+          padding: 2.75rem 2.5rem;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
         }
 
         .modern-brand {
           display: flex;
           align-items: center;
+          justify-content: space-between;
           gap: 0.75rem;
           margin-bottom: 1.75rem;
         }
 
         .modern-brand img {
-          height: 38px;
+          height: 44px;
           width: auto;
           object-fit: contain;
+          border-radius: 8px;
         }
 
         .modern-brand-badge {
@@ -118,7 +108,7 @@ export default function Login() {
         }
 
         .modern-login-title {
-          font-size: 1.85rem;
+          font-size: 1.8rem;
           font-weight: 700;
           margin: 0 0 0.4rem 0;
           color: #ffffff;
@@ -285,252 +275,133 @@ export default function Login() {
           to { transform: rotate(360deg); }
         }
 
-        /* Panel Derecho Visual */
-        .modern-login-visual-side {
-          position: relative;
-          padding: 3rem;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          background: linear-gradient(145deg, #0369a1 0%, #1e3a8a 50%, #0f172a 100%);
-          overflow: hidden;
-        }
-
-        .modern-visual-glow {
-          position: absolute;
-          top: -80px;
-          right: -80px;
-          width: 280px;
-          height: 280px;
-          background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, transparent 70%);
-          border-radius: 50%;
-          pointer-events: none;
-        }
-
-        .modern-visual-card {
-          position: relative;
-          z-index: 1;
-          background: rgba(15, 23, 42, 0.45);
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          backdrop-filter: blur(12px);
-          border-radius: 18px;
-          padding: 1.5rem;
-          margin-top: auto;
-        }
-
-        .modern-visual-title {
-          font-size: 1.45rem;
-          font-weight: 700;
-          line-height: 1.3;
-          margin: 0 0 0.75rem 0;
-          color: #ffffff;
-        }
-
-        .modern-visual-desc {
-          font-size: 0.9rem;
-          color: #cbd5e1;
-          line-height: 1.55;
-          margin: 0 0 1.25rem 0;
-        }
-
-        .modern-feature-list {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 0.65rem;
-        }
-
-        .modern-feature-item {
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-          font-size: 0.85rem;
-          color: #e2e8f0;
-        }
-
-        .modern-check-badge {
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: rgba(16, 185, 129, 0.2);
-          color: #34d399;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-
-        @media (max-width: 820px) {
-          .modern-login-container {
-            grid-template-columns: 1fr;
-            max-width: 440px;
-          }
-          .modern-login-visual-side {
-            display: none;
-          }
-          .modern-login-form-side {
-            padding: 2.25rem 1.75rem;
+        @media (max-width: 480px) {
+          .modern-login-card {
+            padding: 2rem 1.5rem;
           }
         }
       `}</style>
 
-      <div className="modern-login-container">
-        {/* Columna Izquierda: Formulario */}
-        <div className="modern-login-form-side">
-          <div className="modern-brand">
-            <img
-              src="/logo.png"
-              alt="Logo"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none'
-              }}
-            />
-            <span className="modern-brand-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              TimeTracker Pro
-            </span>
-          </div>
-
-          <h1 className="modern-login-title">Bienvenido de nuevo</h1>
-          <p className="modern-login-subtitle">Plataforma de gestión contable y fiscal</p>
-
-          {error && (
-            <div className="modern-error-box" role="alert">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, marginTop: '2px' }}>
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit}>
-            <div className="modern-field">
-              <div className="modern-field-header">
-                <label className="modern-label" htmlFor="login-email">Correo electrónico</label>
-              </div>
-              <div className="modern-input-group">
-                <span className="modern-input-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                  </svg>
-                </span>
-                <input
-                  id="login-email"
-                  className="modern-input"
-                  type="email"
-                  placeholder="nombre@despacho.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-            </div>
-
-            <div className="modern-field">
-              <div className="modern-field-header">
-                <label className="modern-label" htmlFor="login-password">Contraseña</label>
-                <Link className="modern-forgot-link" to="/forgot-password">
-                  ¿Olvidaste tu contraseña?
-                </Link>
-              </div>
-              <div className="modern-input-group">
-                <span className="modern-input-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                </span>
-                <input
-                  id="login-password"
-                  className="modern-input"
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  className="modern-toggle-pass"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                >
-                  {showPassword ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                      <line x1="1" y1="1" x2="23" y2="23" />
-                    </svg>
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" className="modern-submit-btn" disabled={busy}>
-              {busy ? (
-                <>
-                  <span className="modern-spinner" />
-                  <span>Ingresando…</span>
-                </>
-              ) : (
-                <>
-                  <span>Ingresar al panel</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                    <polyline points="12 5 19 12 12 19" />
-                  </svg>
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-
-        {/* Columna Derecha: Panel Informativo */}
-        <div className="modern-login-visual-side">
-          <div className="modern-visual-glow" />
-
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="1.8">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+      <div className="modern-login-card">
+        <div className="modern-brand">
+          <img
+            src="/logo.png"
+            alt="Logo"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none'
+            }}
+          />
+          <span className="modern-brand-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
             </svg>
+            TimeTracker Pro
+          </span>
+        </div>
+
+        <h1 className="modern-login-title">Bienvenido de nuevo</h1>
+        <p className="modern-login-subtitle">Plataforma de gestión contable y fiscal</p>
+
+        {error && (
+          <div className="modern-error-box" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, marginTop: '2px' }}>
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div className="modern-field">
+            <div className="modern-field-header">
+              <label className="modern-label" htmlFor="login-email">Correo electrónico</label>
+            </div>
+            <div className="modern-input-group">
+              <span className="modern-input-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </span>
+              <input
+                id="login-email"
+                className="modern-input"
+                type="email"
+                placeholder="nombre@despacho.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+              />
+            </div>
           </div>
 
-          <div className="modern-visual-card">
-            <h2 className="modern-visual-title">Control de horas y precisión contable en un solo lugar</h2>
-            <p className="modern-visual-desc">
-              Administra tiempos por cliente, supervisa obligaciones fiscales y mantén el control operativo de tu equipo.
-            </p>
-            <ul className="modern-feature-list">
-              <li className="modern-feature-item">
-                <span className="modern-check-badge">✓</span>
-                <span>Registro de tiempos y productividad por proyecto</span>
-              </li>
-              <li className="modern-feature-item">
-                <span className="modern-check-badge">✓</span>
-                <span>Acceso seguro basado en roles de usuario</span>
-              </li>
-              <li className="modern-feature-item">
-                <span className="modern-check-badge">✓</span>
-                <span>Seguimiento contable y fiscal en tiempo real</span>
-              </li>
-            </ul>
+          <div className="modern-field">
+            <div className="modern-field-header">
+              <label className="modern-label" htmlFor="login-password">Contraseña</label>
+              <Link className="modern-forgot-link" to="/forgot-password">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
+            <div className="modern-input-group">
+              <span className="modern-input-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input
+                id="login-password"
+                className="modern-input"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="modern-toggle-pass"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+              >
+                {showPassword ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+
+          <button type="submit" className="modern-submit-btn" disabled={busy}>
+            {busy ? (
+              <>
+                <span className="modern-spinner" />
+                <span>Ingresando…</span>
+              </>
+            ) : (
+              <>
+                <span>Ingresar al panel</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </>
+            )}
+          </button>
+        </form>
       </div>
     </div>
   )
