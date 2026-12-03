@@ -77,7 +77,7 @@ export default function TrackedAppsPage() {
 
       {loading ? <p>Cargando…</p> : (
         <table className="data-table">
-          <thead><tr><th>Aplicación</th><th>Do</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>Aplicación</th><th>Doominio</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             {sorted.length === 0 && <tr><td colSpan={4} className="muted">Aún no hay aplicaciones: por ahora no se registra ninguna actividad.</td></tr>}
             {sorted.map((a) => (
