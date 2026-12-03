@@ -37,37 +37,32 @@ export default function ForgotPassword() {
           color: #f8fafc;
         }
 
-        .modern-forgot-card {
+        .modern-forgot-shell {
           width: 100%;
-          max-width: 440px;
+          max-width: 960px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
           background: #0f172a;
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(194, 163, 84, 0.22);
           border-radius: 24px;
-          padding: 2.75rem 2.5rem;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+          overflow: hidden;
+          box-shadow: 0 28px 60px -15px rgba(0, 0, 0, 0.75);
         }
 
-        .modern-forgot-brand {
+        .modern-forgot-left {
+          padding: 3rem 2.75rem;
           display: flex;
-          align-items: center;
+          flex-direction: column;
           justify-content: center;
-          margin-bottom: 1.5rem;
-        }
-
-        .modern-forgot-brand img {
-          height: 64px;
-          width: auto;
-          object-fit: contain;
-          border-radius: 12px;
+          background: #0f172a;
         }
 
         .modern-forgot-title {
-          font-size: 1.8rem;
+          font-size: 1.85rem;
           font-weight: 700;
           margin: 0 0 0.4rem 0;
           color: #ffffff;
           letter-spacing: -0.02em;
-          text-align: center;
         }
 
         .modern-forgot-subtitle {
@@ -75,7 +70,6 @@ export default function ForgotPassword() {
           color: #94a3b8;
           line-height: 1.5;
           margin: 0 0 2rem 0;
-          text-align: center;
         }
 
         .modern-forgot-error {
@@ -143,14 +137,14 @@ export default function ForgotPassword() {
 
         .modern-forgot-back-link {
           font-size: 0.82rem;
-          color: #38bdf8;
+          color: #c2a354;
           text-decoration: none;
           font-weight: 500;
           transition: color 0.2s;
         }
 
         .modern-forgot-back-link:hover {
-          color: #7dd3fc;
+          color: #d8bd75;
           text-decoration: underline;
         }
 
@@ -163,17 +157,19 @@ export default function ForgotPassword() {
         .modern-forgot-input-icon {
           position: absolute;
           left: 0.95rem;
-          color: #64748b;
+          color: #9e813b;
           pointer-events: none;
           display: flex;
           align-items: center;
+          transition: color 0.2s ease;
+          z-index: 2;
         }
 
         .modern-forgot-input {
           width: 100%;
           padding: 0.78rem 1rem 0.78rem 2.65rem;
           background: #1e293b;
-          border: 1px solid #334155;
+          border: 1px solid rgba(194, 163, 84, 0.3);
           border-radius: 12px;
           color: #f8fafc;
           font-size: 0.95rem;
@@ -182,23 +178,39 @@ export default function ForgotPassword() {
           box-sizing: border-box;
         }
 
+        .modern-forgot-input:-webkit-autofill,
+        .modern-forgot-input:-webkit-autofill:hover,
+        .modern-forgot-input:-webkit-autofill:focus {
+          -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
+          -webkit-text-fill-color: #f8fafc !important;
+          border: 1px solid rgba(194, 163, 84, 0.45) !important;
+        }
+
         .modern-forgot-input::placeholder {
           color: #64748b;
         }
 
+        .modern-forgot-input:hover {
+          border-color: rgba(194, 163, 84, 0.55);
+        }
+
         .modern-forgot-input:focus {
-          border-color: #38bdf8;
+          border-color: #c2a354;
           background: #1e293b;
-          box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+          box-shadow: 0 0 0 3px rgba(194, 163, 84, 0.18);
+        }
+
+        .modern-forgot-input-group:focus-within .modern-forgot-input-icon {
+          color: #d8bd75;
         }
 
         .modern-forgot-btn {
           width: 100%;
           margin-top: 0.75rem;
-          padding: 0.85rem 1.25rem;
+          padding: 0.88rem 1.25rem;
           background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
           color: #ffffff;
-          border: none;
+          border: 1px solid rgba(194, 163, 84, 0.4);
           border-radius: 12px;
           font-size: 0.98rem;
           font-weight: 600;
@@ -207,13 +219,14 @@ export default function ForgotPassword() {
           align-items: center;
           justify-content: center;
           gap: 0.5rem;
-          transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+          transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
           box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.45);
         }
 
         .modern-forgot-btn:hover:not(:disabled) {
           transform: translateY(-1px);
-          box-shadow: 0 14px 24px -5px rgba(37, 99, 235, 0.6);
+          border-color: #d8bd75;
+          box-shadow: 0 14px 24px -5px rgba(37, 99, 235, 0.65);
         }
 
         .modern-forgot-btn:active:not(:disabled) {
@@ -238,108 +251,228 @@ export default function ForgotPassword() {
           to { transform: rotate(360deg); }
         }
 
-        @media (max-width: 480px) {
-          .modern-forgot-card {
-            padding: 2rem 1.5rem;
+        .modern-forgot-right {
+          background: linear-gradient(155deg, #0284c7 0%, #1d4ed8 55%, #0f172a 100%);
+          padding: 2.75rem 2.5rem;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          position: relative;
+        }
+
+        .modern-forgot-right-badge {
+          width: 48px;
+          height: 48px;
+          border-radius: 14px;
+          background: linear-gradient(145deg, rgba(194, 163, 84, 0.26) 0%, rgba(158, 129, 59, 0.34) 100%);
+          border: 1px solid rgba(194, 163, 84, 0.65);
+          box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.45);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #d8bd75;
+        }
+
+        .modern-forgot-right-card {
+          background: rgba(15, 23, 42, 0.46);
+          border: 1px solid rgba(194, 163, 84, 0.28);
+          backdrop-filter: blur(8px);
+          border-radius: 18px;
+          padding: 1.85rem 1.75rem;
+          margin-top: 2rem;
+        }
+
+        .modern-forgot-right-title {
+          font-size: 1.4rem;
+          font-weight: 700;
+          color: #ffffff;
+          line-height: 1.3;
+          margin: 0 0 0.85rem 0;
+        }
+
+        .modern-forgot-right-desc {
+          font-size: 0.9rem;
+          color: #cbd5e1;
+          line-height: 1.55;
+          margin: 0 0 1.4rem 0;
+        }
+
+        .modern-forgot-right-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+
+        .modern-forgot-right-list li {
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+          font-size: 0.86rem;
+          color: #e2e8f0;
+        }
+
+        .modern-forgot-check-icon {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: rgba(194, 163, 84, 0.22);
+          border: 1px solid rgba(194, 163, 84, 0.5);
+          color: #d8bd75;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        @media (max-width: 820px) {
+          .modern-forgot-shell {
+            grid-template-columns: 1fr;
+            max-width: 440px;
+          }
+          .modern-forgot-right {
+            display: none;
+          }
+          .modern-forgot-left {
+            padding: 2.25rem 1.75rem;
           }
         }
       `}</style>
 
-      <div className="modern-forgot-card">
-        <div className="modern-forgot-brand">
-          <img
-            src="/logo.png"
-            alt="Logo"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
-          />
+      <div className="modern-forgot-shell">
+        <div className="modern-forgot-left">
+          <h1 className="modern-forgot-title">Recuperar contraseña</h1>
+          <p className="modern-forgot-subtitle">
+            Ingresa tu correo institucional para recibir el enlace de restablecimiento
+          </p>
+
+          {error && (
+            <div className="modern-forgot-error" role="alert">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, marginTop: '2px' }}>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          {sent ? (
+            <>
+              <div className="modern-forgot-success" role="status">
+                <div className="modern-forgot-success-header">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                  <span>Enlace enviado</span>
+                </div>
+                <p className="modern-forgot-success-text">
+                  Revisa tu bandeja de entrada en <strong>{email}</strong> para continuar con el restablecimiento de tu contraseña.
+                </p>
+              </div>
+
+              <Link className="modern-forgot-btn" to="/login" style={{ textDecoration: 'none' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="19" y1="12" x2="5" y2="12" />
+                  <polyline points="12 19 5 12 12 5" />
+                </svg>
+                <span>Volver a iniciar sesión</span>
+              </Link>
+            </>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <div className="modern-forgot-field">
+                <div className="modern-forgot-field-header">
+                  <label className="modern-forgot-label" htmlFor="forgot-email">Correo electrónico</label>
+                  <Link className="modern-forgot-back-link" to="/login">
+                    Volver al login
+                  </Link>
+                </div>
+                <div className="modern-forgot-input-group">
+                  <span className="modern-forgot-input-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="2" y="4" width="20" height="16" rx="2" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                  </span>
+                  <input
+                    id="forgot-email"
+                    className="modern-forgot-input"
+                    type="email"
+                    placeholder="nombre@despacho.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+              </div>
+
+              <button type="submit" className="modern-forgot-btn" disabled={busy}>
+                {busy ? (
+                  <>
+                    <span className="modern-forgot-spinner" />
+                    <span>Enviando enlace…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Enviar enlace</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  </>
+                )}
+              </button>
+            </form>
+          )}
         </div>
 
-        <h1 className="modern-forgot-title">Recuperar contraseña</h1>
-        <p className="modern-forgot-subtitle">Plataforma de gestión contable y fiscal</p>
-
-        {error && (
-          <div className="modern-forgot-error" role="alert">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, marginTop: '2px' }}>
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
+        <div className="modern-forgot-right">
+          <div className="modern-forgot-right-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
-            <span>{error}</span>
           </div>
-        )}
 
-        {sent ? (
-          <>
-            <div className="modern-forgot-success" role="status">
-              <div className="modern-forgot-success-header">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-                <span>Enlace enviado</span>
-              </div>
-              <p className="modern-forgot-success-text">
-                Revisa tu bandeja de entrada en <strong>{email}</strong> para continuar con el restablecimiento de tu contraseña.
-              </p>
-            </div>
-
-            <Link className="modern-forgot-btn" to="/login" style={{ textDecoration: 'none' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="19" y1="12" x2="5" y2="12" />
-                <polyline points="12 19 5 12 12 5" />
-              </svg>
-              <span>Volver a iniciar sesión</span>
-            </Link>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <div className="modern-forgot-field">
-              <div className="modern-forgot-field-header">
-                <label className="modern-forgot-label" htmlFor="forgot-email">Correo electrónico</label>
-                <Link className="modern-forgot-back-link" to="/login">
-                  Volver al login
-                </Link>
-              </div>
-              <div className="modern-forgot-input-group">
-                <span className="modern-forgot-input-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          <div className="modern-forgot-right-card">
+            <h2 className="modern-forgot-right-title">
+              Acceso protegido a tu información contable
+            </h2>
+            <p className="modern-forgot-right-desc">
+              Restablece tus credenciales de forma segura y mantén el control continuo de tus proyectos y obligaciones fiscales.
+            </p>
+            <ul className="modern-forgot-right-list">
+              <li>
+                <span className="modern-forgot-check-icon">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </span>
-                <input
-                  id="forgot-email"
-                  className="modern-forgot-input"
-                  type="email"
-                  placeholder="nombre@despacho.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-            </div>
-
-            <button type="submit" className="modern-forgot-btn" disabled={busy}>
-              {busy ? (
-                <>
-                  <span className="modern-forgot-spinner" />
-                  <span>Enviando enlace…</span>
-                </>
-              ) : (
-                <>
-                  <span>Enviar enlace</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                    <polyline points="12 5 19 12 12 19" />
+                <span>Enlace de verificación directo a tu correo</span>
+              </li>
+              <li>
+                <span className="modern-forgot-check-icon">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <polyline points="20 6 9 17 4 12" />
                   </svg>
-                </>
-              )}
-            </button>
-          </form>
-        )}
+                </span>
+                <span>Protección de sesión por roles de despacho</span>
+              </li>
+              <li>
+                <span className="modern-forgot-check-icon">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>Disponibilidad inmediata al actualizar clave</span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   )
