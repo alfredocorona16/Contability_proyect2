@@ -50,31 +50,15 @@ export default function ForgotPassword() {
         .modern-forgot-brand {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 0.75rem;
-          margin-bottom: 1.75rem;
+          justify-content: center;
+          margin-bottom: 1.5rem;
         }
 
         .modern-forgot-brand img {
-          height: 44px;
+          height: 64px;
           width: auto;
           object-fit: contain;
-          border-radius: 8px;
-        }
-
-        .modern-forgot-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          font-size: 0.75rem;
-          font-weight: 600;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-          color: #38bdf8;
-          background: rgba(56, 189, 248, 0.1);
-          border: 1px solid rgba(56, 189, 248, 0.25);
-          padding: 0.35rem 0.75rem;
-          border-radius: 999px;
+          border-radius: 12px;
         }
 
         .modern-forgot-title {
@@ -83,6 +67,7 @@ export default function ForgotPassword() {
           margin: 0 0 0.4rem 0;
           color: #ffffff;
           letter-spacing: -0.02em;
+          text-align: center;
         }
 
         .modern-forgot-subtitle {
@@ -90,6 +75,7 @@ export default function ForgotPassword() {
           color: #94a3b8;
           line-height: 1.5;
           margin: 0 0 2rem 0;
+          text-align: center;
         }
 
         .modern-forgot-error {
@@ -268,13 +254,6 @@ export default function ForgotPassword() {
               e.currentTarget.style.display = 'none'
             }}
           />
-          <span className="modern-forgot-badge">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            TimeTracker Pro
-          </span>
         </div>
 
         <h1 className="modern-forgot-title">Recuperar contraseña</h1>

@@ -80,31 +80,15 @@ export default function Login() {
         .modern-brand {
           display: flex;
           align-items: center;
-          justify-content: space-between;
-          gap: 0.75rem;
-          margin-bottom: 1.75rem;
+          justify-content: center;
+          margin-bottom: 1.5rem;
         }
 
         .modern-brand img {
-          height: 44px;
+          height: 64px;
           width: auto;
           object-fit: contain;
-          border-radius: 8px;
-        }
-
-        .modern-brand-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.4rem;
-          font-size: 0.75rem;
-          font-weight: 600;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-          color: #38bdf8;
-          background: rgba(56, 189, 248, 0.1);
-          border: 1px solid rgba(56, 189, 248, 0.25);
-          padding: 0.35rem 0.75rem;
-          border-radius: 999px;
+          border-radius: 12px;
         }
 
         .modern-login-title {
@@ -113,12 +97,14 @@ export default function Login() {
           margin: 0 0 0.4rem 0;
           color: #ffffff;
           letter-spacing: -0.02em;
+          text-align: center;
         }
 
         .modern-login-subtitle {
           font-size: 0.92rem;
           color: #94a3b8;
           margin: 0 0 2rem 0;
+          text-align: center;
         }
 
         .modern-error-box {
@@ -291,13 +277,6 @@ export default function Login() {
               e.currentTarget.style.display = 'none'
             }}
           />
-          <span className="modern-brand-badge">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            TimeTracker Pro
-          </span>
         </div>
 
         <h1 className="modern-login-title">Bienvenido de nuevo</h1>
@@ -393,7 +372,7 @@ export default function Login() {
               </>
             ) : (
               <>
-                <span>Ingresar al panel</span>
+                <span>Ingresar</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="5" y1="12" x2="19" y2="12" />
                   <polyline points="12 5 19 12 12 19" />
