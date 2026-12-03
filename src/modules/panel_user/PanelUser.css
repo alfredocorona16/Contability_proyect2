@@ -1,0 +1,339 @@
+/* src/modules/panel_user/PanelUser.css */
+.panel-user-slate {
+  --pu-bg-top: #1E293B;           /* Slate 800 */
+  --pu-bg-mid: #0F172A;           /* Slate 900 */
+  --pu-bg-edge: #020617;          /* Slate 950 */
+  --pu-border-input: #334155;     /* Slate 700 */
+  --pu-border-card: rgba(255, 255, 255, 0.08);
+  --pu-text-main: #F8FAFC;        /* Slate 50 */
+  --pu-text-pure: #FFFFFF;
+  --pu-text-label: #CBD5E1;       /* Slate 300 */
+  --pu-text-muted: #94A3B8;       /* Slate 400 */
+  --pu-text-placeholder: #64748B; /* Slate 500 */
+  --pu-accent: #38BDF8;           /* Sky 400 */
+  --pu-accent-hover: #7DD3FC;     /* Sky 300 */
+  --pu-btn-start: #0284C7;        /* Sky 600 */
+  --pu-btn-end: #2563EB;          /* Blue 600 */
+  --pu-error-text: #FCA5A5;       /* Red 300 */
+  --pu-error-bg: rgba(239, 68, 68, 0.12);
+  --pu-success-text: #34D399;     /* Emerald 400 */
+  --pu-success-bg: rgba(16, 185, 129, 0.12);
+
+  background: radial-gradient(
+    circle at top,
+    var(--pu-bg-top) 0%,
+    var(--pu-bg-mid) 55%,
+    var(--pu-bg-edge) 100%
+  );
+  color: var(--pu-text-main);
+  padding: 2rem;
+  border-radius: 16px;
+  min-height: calc(100vh - 110px);
+}
+
+.panel-user-slate .pu-container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.panel-user-slate .pu-title {
+  color: var(--pu-text-pure);
+  margin: 0 0 0.25rem 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.panel-user-slate .pu-subtitle {
+  color: var(--pu-text-muted);
+  margin: 0 0 1.5rem 0;
+  font-size: 0.95rem;
+}
+
+/* Tarjeta unificada */
+.panel-user-slate .pu-card {
+  background-color: var(--pu-bg-mid);
+  border: 1px solid var(--pu-border-card);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
+}
+
+/* Franja superior tipo Banner */
+.panel-user-slate .pu-banner {
+  background: linear-gradient(
+    135deg,
+    rgba(2, 132, 199, 0.22) 0%,
+    rgba(37, 99, 235, 0.14) 45%,
+    rgba(15, 23, 42, 0.95) 100%
+  );
+  border-bottom: 1px solid var(--pu-border-card);
+  padding: 1.75rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.panel-user-slate .pu-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.panel-user-slate .pu-avatar {
+  width: 68px;
+  height: 68px;
+  font-size: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--pu-btn-start), var(--pu-btn-end));
+  color: var(--pu-text-pure);
+  border-radius: 50%;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.35);
+}
+
+.panel-user-slate .pu-name {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--pu-text-pure);
+}
+
+.panel-user-slate .pu-muted {
+  color: var(--pu-text-muted);
+}
+
+/* Fila horizontal de 4 columnas */
+.panel-user-slate .pu-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding: 1.75rem 2rem;
+}
+
+@media (max-width: 860px) {
+  .panel-user-slate .pu-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .panel-user-slate .pu-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-user-slate .pu-info-item {
+  background-color: rgba(30, 41, 59, 0.45);
+  border: 1px solid var(--pu-border-card);
+  border-radius: 10px;
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.panel-user-slate .pu-info-label {
+  color: var(--pu-text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.panel-user-slate .pu-value {
+  color: var(--pu-text-main);
+  font-weight: 600;
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
+/* Estado Activo / Inactivo */
+.panel-user-slate .pu-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.2rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.panel-user-slate .pu-pill-ok {
+  background-color: var(--pu-success-bg);
+  color: var(--pu-success-text);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.panel-user-slate .pu-pill-off {
+  background-color: var(--pu-error-bg);
+  color: var(--pu-error-text);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+/* Botón desplegable en el banner */
+.panel-user-slate .pu-btn-toggle-section {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--pu-accent);
+  border-radius: 8px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.panel-user-slate .pu-btn-toggle-section:hover {
+  border-color: var(--pu-accent);
+  color: var(--pu-accent-hover);
+  background-color: rgba(56, 189, 248, 0.12);
+}
+
+/* Sección desplegable de Seguridad y Contraseña */
+.panel-user-slate .pu-security-drawer {
+  border-top: 1px solid var(--pu-border-card);
+  background-color: rgba(2, 6, 23, 0.35);
+  padding: 1.75rem 2rem 2rem 2rem;
+  animation: puSlideDown 0.2s ease-out;
+}
+
+.panel-user-slate .pu-section-title {
+  margin: 0 0 0.3rem 0;
+  font-size: 1.15rem;
+  color: var(--pu-text-pure);
+}
+
+@keyframes puSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Formulario e inputs */
+.panel-user-slate .pu-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 860px) {
+  .panel-user-slate .pu-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-user-slate .pu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.panel-user-slate .pu-label {
+  color: var(--pu-text-label);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.panel-user-slate .pu-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.panel-user-slate .pu-input {
+  width: 100%;
+  background-color: var(--pu-bg-top);
+  border: 1px solid var(--pu-border-input);
+  color: var(--pu-text-main);
+  border-radius: 8px;
+  padding: 0.65rem 2.6rem 0.65rem 0.85rem;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.panel-user-slate .pu-input::placeholder {
+  color: var(--pu-text-placeholder);
+}
+
+.panel-user-slate .pu-input:focus {
+  outline: none;
+  border-color: var(--pu-accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.panel-user-slate .pu-toggle-visibility {
+  position: absolute;
+  right: 0.75rem;
+  background: transparent;
+  border: none;
+  color: var(--pu-text-muted);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s ease;
+}
+
+.panel-user-slate .pu-toggle-visibility:hover {
+  color: var(--pu-accent-hover);
+}
+
+/* Alertas */
+.panel-user-slate .pu-alert-error {
+  background-color: var(--pu-error-bg);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: var(--pu-error-text);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  margin-top: 1rem;
+}
+
+.panel-user-slate .pu-alert-success {
+  background-color: var(--pu-success-bg);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: var(--pu-success-text);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 1rem;
+}
+
+/* Botón principal */
+.panel-user-slate .pu-btn {
+  background: linear-gradient(135deg, var(--pu-btn-start) 0%, var(--pu-btn-end) 100%);
+  color: var(--pu-text-pure);
+  border: none;
+  border-radius: 8px;
+  padding: 0.7rem 1.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+}
+
+.panel-user-slate .pu-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.panel-user-slate .pu-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.panel-user-slate .pu-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
