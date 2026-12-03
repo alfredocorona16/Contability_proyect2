@@ -28,6 +28,7 @@ const nav = (
   { label: 'Tareas', to: `${base}/tasks` },
   { label: 'Tablero Kanban', to: `${base}/kanban` },
   { label: 'Registro de tiempos', to: `${base}/time-tracker` },
+  { label: 'Rutas de campo', to: `${base}/field-routes` },
   { label: 'Historial de actividades', to: `${base}/activities` },
   { label: 'Sugerencias de horas', to: `${base}/suggestions` },
   ...(withClients
@@ -98,8 +99,6 @@ export default function AppLayout() {
   const [mustChangePassword, setMustChangePassword] = useState(false)
   const [loadingCheck, setLoadingCheck] = useState(true)
 
-  // ===== NOTIFICACIONES EXISTENTES =====
-  // Mantiene la campanita y el contador original.
   useEffect(() => {
     if (!profile) return
 
@@ -109,8 +108,6 @@ export default function AppLayout() {
     )
   }, [profile])
 
-  // ===== SEGURIDAD ORIGINAL =====
-  // Conserva el cambio obligatorio de contraseña.
   useEffect(() => {
     const checkPasswordStatus = async () => {
       if (!profile) return
@@ -140,8 +137,6 @@ export default function AppLayout() {
     void checkPasswordStatus()
   }, [profile])
 
-  // ===== NOTIFICACIONES GRATUITAS NUEVAS =====
-  // Revisa vencimientos al entrar y al regresar a la app.
   useEffect(() => {
     if (
       !profile?.active ||
@@ -189,7 +184,6 @@ export default function AppLayout() {
     )
   }
 
-  // ===== CAMBIO OBLIGATORIO DE CONTRASEÑA =====
   if (mustChangePassword) {
     return (
       <main
@@ -273,7 +267,6 @@ export default function AppLayout() {
       </aside>
 
       <div className="main-area">
-        {/* ========== INICIO DE LA PARTE MARCADA EN ROJO ========== */}
         <header className="topbar">
           <span className="role-badge">
             {ROLE_LABEL[profile.role]}
@@ -336,7 +329,6 @@ export default function AppLayout() {
             Salir
           </button>
         </header>
-        {/* ========== FIN DE LA PARTE MARCADA EN ROJO ========== */}
 
         <main className="content">
           <Outlet />
