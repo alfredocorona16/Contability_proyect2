@@ -1,4 +1,3 @@
-
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth, homeRouteForRole } from './hooks/useAuth'
@@ -30,10 +29,10 @@ import NotificationsPage from './modules/notifications/NotificationsPage'
 import ReportsPage from './modules/reports/ReportsPage'
 import PanelUserPage from './modules/panel_user/PanelUser'
 import FiscalCalendarPage from './modules/calendar/FiscalCalendarPage'
+import FieldRoutesPage from './modules/fieldRoutes/FieldRoutesPage'
 
 function RootRedirect() {
   const { profile, loading } = useAuth()
-
   if (loading) {
     return <div className="page-loading">Cargando…</div>
   }
@@ -64,15 +63,20 @@ export default function App() {
             <Route path="kanban" element={<KanbanPage onlyMine />} />
             <Route path="tasks/:taskId" element={<TaskDetailPage />} />
             <Route path="time-tracker" element={<TimeTrackerPage />} />
+            <Route path="field-routes" element={<FieldRoutesPage />} />
             <Route path="activities" element={<ActivityHistoryPage />} />
             <Route path="suggestions" element={<SuggestionsPage />} />
             <Route path="obligations" element={<ObligationsPage />} />
             <Route path="calendar" element={<FiscalCalendarPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="panel-user" element={<PanelUserPage
+            <Route
+              path="panel-user"
+              element={
+                <PanelUserPage
                   isForced={false}
                   onSuccessChange={() => {}}
-            />}
+                />
+              }
             />
           </Route>
 
@@ -95,6 +99,7 @@ export default function App() {
             <Route path="kanban" element={<KanbanPage />} />
             <Route path="tasks/:taskId" element={<TaskDetailPage />} />
             <Route path="time-tracker" element={<TimeTrackerPage />} />
+            <Route path="field-routes" element={<FieldRoutesPage />} />
             <Route path="activities" element={<ActivityHistoryPage />} />
             <Route path="suggestions" element={<SuggestionsPage />} />
             <Route path="capture" element={<CaptureSettingsPage />} />
@@ -102,10 +107,14 @@ export default function App() {
             <Route path="calendar" element={<FiscalCalendarPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="panel-user" element={<PanelUserPage
+            <Route
+              path="panel-user"
+              element={
+                <PanelUserPage
                   isForced={false}
                   onSuccessChange={() => {}}
-            />}
+                />
+              }
             />
           </Route>
 
@@ -132,6 +141,7 @@ export default function App() {
             <Route path="kanban" element={<KanbanPage />} />
             <Route path="tasks/:taskId" element={<TaskDetailPage />} />
             <Route path="time-tracker" element={<TimeTrackerPage />} />
+            <Route path="field-routes" element={<FieldRoutesPage />} />
             <Route path="activities" element={<ActivityHistoryPage />} />
             <Route path="suggestions" element={<SuggestionsPage />} />
             <Route path="capture" element={<CaptureSettingsPage />} />
@@ -139,10 +149,14 @@ export default function App() {
             <Route path="calendar" element={<FiscalCalendarPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="panel-user" element={<PanelUserPage
+            <Route
+              path="panel-user"
+              element={
+                <PanelUserPage
                   isForced={false}
                   onSuccessChange={() => {}}
-            />}
+                />
+              }
             />
           </Route>
 
