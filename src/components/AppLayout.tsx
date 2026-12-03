@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { where, getFirestore, doc, getDoc } from 'firebase/firestore'
@@ -274,6 +273,7 @@ export default function AppLayout() {
       </aside>
 
       <div className="main-area">
+        {/* ========== INICIO DE LA PARTE MARCADA EN ROJO ========== */}
         <header className="topbar">
           <span className="role-badge">
             {ROLE_LABEL[profile.role]}
@@ -336,6 +336,7 @@ export default function AppLayout() {
             Salir
           </button>
         </header>
+        {/* ========== FIN DE LA PARTE MARCADA EN ROJO ========== */}
 
         <main className="content">
           <Outlet />
