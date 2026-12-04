@@ -260,6 +260,17 @@ export default function AppLayout() {
   const [unread, setUnread] = useState(0)
   const [mustChangePassword, setMustChangePassword] = useState(false)
   const [loadingCheck, setLoadingCheck] = useState(true)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  // Cerrar menú móvil con tecla Escape
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [mobileMenuOpen])
 
   // ===== NOTIFICACIONES EXISTENTES =====
   useEffect(() => {
@@ -395,8 +406,15 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar sidebar-slate">
+    <div className="app-shell app-shell-slate">
+      {mobileMenuOpen && (
+        <div
+          className="sb-mobile-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      <aside className={`sidebar sidebar-slate ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
           <img
             src="/logo.png"
@@ -422,6 +440,7 @@ export default function AppLayout() {
               <NavLink
                 to={item.to}
                 end={item.to === base}
+                onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   'nav-item' + (isActive ? ' active' : '')
                 }
@@ -438,6 +457,15 @@ export default function AppLayout() {
 
       <div className="main-area">
         <header className="topbar">
+          <button
+            type="button"
+            className="sb-mobile-btn"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Abrir o cerrar menú"
+          >
+            {mobileMenuOpen ? '✕' : '☰'}
+          </button>
+
           <span className="role-badge">
             {ROLE_LABEL[profile.role]}
           </span>

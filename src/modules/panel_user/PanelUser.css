@@ -19,6 +19,9 @@
   --pu-success-text: #34D399;     /* Emerald 400 */
   --pu-success-bg: rgba(16, 185, 129, 0.12);
 
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1;
   background: radial-gradient(
     circle at top,
     var(--pu-bg-top) 0%,
@@ -26,12 +29,12 @@
     var(--pu-bg-edge) 100%
   );
   color: var(--pu-text-main);
-  padding: 2rem;
-  border-radius: 16px;
-  min-height: calc(100vh - 110px);
+  padding: 2.25rem 2rem;
+  border-radius: 0;
 }
 
 .panel-user-slate .pu-container {
+  width: 100%;
   max-width: 1000px;
   margin: 0 auto;
 }
@@ -49,7 +52,6 @@
   font-size: 0.95rem;
 }
 
-/* Tarjeta unificada */
 .panel-user-slate .pu-card {
   background-color: var(--pu-bg-mid);
   border: 1px solid var(--pu-border-card);
@@ -58,7 +60,6 @@
   box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
 }
 
-/* Franja superior tipo Banner */
 .panel-user-slate .pu-banner {
   background: linear-gradient(
     135deg,
@@ -107,24 +108,11 @@
   color: var(--pu-text-muted);
 }
 
-/* Fila horizontal de 4 columnas */
 .panel-user-slate .pu-info-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.25rem;
   padding: 1.75rem 2rem;
-}
-
-@media (max-width: 860px) {
-  .panel-user-slate .pu-info-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 520px) {
-  .panel-user-slate .pu-info-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .panel-user-slate .pu-info-item {
@@ -151,7 +139,6 @@
   word-break: break-word;
 }
 
-/* Estado Activo / Inactivo */
 .panel-user-slate .pu-pill {
   display: inline-flex;
   align-items: center;
@@ -174,7 +161,6 @@
   border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
-/* Botón desplegable en el banner */
 .panel-user-slate .pu-btn-toggle-section {
   display: inline-flex;
   align-items: center;
@@ -196,7 +182,6 @@
   background-color: rgba(56, 189, 248, 0.12);
 }
 
-/* Sección desplegable de Seguridad y Contraseña */
 .panel-user-slate .pu-security-drawer {
   border-top: 1px solid var(--pu-border-card);
   background-color: rgba(2, 6, 23, 0.35);
@@ -221,17 +206,10 @@
   }
 }
 
-/* Formulario e inputs */
 .panel-user-slate .pu-form-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
-}
-
-@media (max-width: 860px) {
-  .panel-user-slate .pu-form-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .panel-user-slate .pu-field {
@@ -290,7 +268,6 @@
   color: var(--pu-accent-hover);
 }
 
-/* Alertas */
 .panel-user-slate .pu-alert-error {
   background-color: var(--pu-error-bg);
   border: 1px solid rgba(239, 68, 68, 0.28);
@@ -312,7 +289,6 @@
   margin-top: 1rem;
 }
 
-/* Botón principal */
 .panel-user-slate .pu-btn {
   background: linear-gradient(135deg, var(--pu-btn-start) 0%, var(--pu-btn-end) 100%);
   color: var(--pu-text-pure);
@@ -336,4 +312,33 @@
 .panel-user-slate .pu-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Responsivo Tablet */
+@media (max-width: 860px) {
+  .panel-user-slate .pu-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .panel-user-slate .pu-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Responsivo Celular */
+@media (max-width: 520px) {
+  .panel-user-slate {
+    padding: 1.25rem 1rem;
+    border-radius: 0;
+  }
+
+  .panel-user-slate .pu-banner,
+  .panel-user-slate .pu-info-grid,
+  .panel-user-slate .pu-security-drawer {
+    padding: 1.25rem;
+  }
+
+  .panel-user-slate .pu-info-grid {
+    grid-template-columns: 1fr;
+  }
 }
