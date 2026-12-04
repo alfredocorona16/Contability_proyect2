@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle, CalendarDays, CheckCircle2,
-  Clock3, Plus, X
+  Clock3, Plus, Search, X
 } from 'lucide-react'
 import { tasksService } from './tasksService'
 import { projectsService } from '../projects/projectsService'
@@ -14,7 +14,7 @@ import { can } from '../../services/permissions'
 import {
   Task, TaskStatus, TaskPriority, Project, Client
 } from '../../models'
-import './tasksPage.css'
+import './TasksPage.css'
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
   PENDING: 'Pendiente',
@@ -27,10 +27,6 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = {
   MEDIUM: 'Media',
   HIGH: 'Alta'
 }
-
-const COLUMNS: TaskStatus[] = [
-  'PENDING', 'IN_PROGRESS', 'COMPLETED'
-]
 
 const emptyForm = {
   projectId: '',
@@ -246,259 +242,276 @@ export default function TasksPage({
     .filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
-    <div className="module-page tasks-enhanced">
-      <div className="tasks-heading">
-        <div>
-          <h1>Tablero de tareas</h1>
-          <p className="page-subtitle">
-            {onlyMine
-              ? 'Las tareas que tienes asignadas'
-              : 'Gestiona y supervisa las tareas del despacho'}
-          </p>
+    <div className="tasks-page-slate slate-full-page">
+      <div className="tk-container">
+        <div className="tk-header">
+          <div>
+            <h1 className="tk-title">Tablero de tareas</h1>
+            <p className="tk-subtitle">
+              {onlyMine
+                ? 'Las tareas que tienes asignadas'
+                : 'Gestiona y supervisa las tareas del despacho'}
+            </p>
+          </div>
         </div>
-      </div>
 
-      <div className="toolbar">
-        <input
-          aria-label="Buscar tareas"
-          placeholder="Buscar tarea…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+        <div className="tk-toolbar-card">
+          <div className="tk-search-wrapper">
+            <Search className="tk-search-icon" size={16} />
+            <input
+              className="tk-input tk-search-input"
+              aria-label="Buscar tareas"
+              placeholder="Buscar tarea…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
 
-        {!onlyMine && (
-          <select
-            aria-label="Filtrar por responsable"
-            value={assignee}
-            onChange={e => setAssignee(e.target.value)}
-          >
-            <option value="">Responsable: Todos</option>
-            {users.map(u => (
-              <option key={u.id} value={u.id}>{u.name}</option>
-            ))}
-          </select>
-        )}
+          {!onlyMine && (
+            <select
+              className="tk-select"
+              aria-label="Filtrar por responsable"
+              value={assignee}
+              onChange={e => setAssignee(e.target.value)}
+            >
+              <option value="">Responsable: Todos</option>
+              {users.map(u => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          )}
 
-        {canCreate && (
-          <button
-            type="button"
-            className="btn push-right"
-            disabled={saving}
-            onClick={() => showForm ? closeForm() : setShowForm(true)}
-          >
-            {showForm ? <X size={16} /> : <Plus size={16} />}
-            {showForm ? 'Cancelar' : 'Nueva tarea'}
-          </button>
-        )}
-      </div>
-
-      {feedback && (
-        <div className="task-feedback" role="status">{feedback}</div>
-      )}
-
-      {showForm && canCreate && (
-        <form className="task-create-panel" onSubmit={handleSubmit} noValidate>
-          <div className="task-form-heading">
-            <div>
-              <h2>Nueva tarea</h2>
-              <p>Completa la información para registrar una tarea.</p>
-            </div>
+          {canCreate && (
             <button
               type="button"
-              className="task-close"
-              onClick={closeForm}
+              className={showForm ? 'tk-btn-ghost push-right' : 'tk-btn-primary push-right'}
               disabled={saving}
-              aria-label="Cerrar formulario"
+              onClick={() => showForm ? closeForm() : setShowForm(true)}
             >
-              <X size={20} />
+              {showForm ? <X size={16} /> : <Plus size={16} />}
+              {showForm ? 'Cancelar' : 'Nueva tarea'}
             </button>
-          </div>
+          )}
+        </div>
 
-          <div className="task-form-fields">
-            <div className="task-field">
-              <label htmlFor="task-project">Proyecto *</label>
-              <select
-                id="task-project"
-                value={form.projectId}
-                aria-invalid={!!errors.projectId}
-                onChange={e => updateForm('projectId', e.target.value)}
-              >
-                <option value="">Seleccionar proyecto</option>
-                {projects.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {clients.find(c => c.id === p.clientId)?.name ?? ''}
-                  </option>
-                ))}
-              </select>
-              {errors.projectId && <small className="task-error">{errors.projectId}</small>}
-            </div>
+        {feedback && (
+          <div className="tk-alert-error" role="status">{feedback}</div>
+        )}
 
-            <div className="task-field">
-              <label htmlFor="task-assignee">Responsable</label>
-              <select
-                id="task-assignee"
-                value={form.assignedUserId}
-                aria-invalid={!!errors.assignedUserId}
-                onChange={e => updateForm('assignedUserId', e.target.value)}
-              >
-                <option value="">Sin asignar</option>
-                {users.filter(u => u.active).map(u => (
-                  <option key={u.id} value={u.id}>{u.name}</option>
-                ))}
-              </select>
-              {errors.assignedUserId && <small className="task-error">{errors.assignedUserId}</small>}
-            </div>
-
-            <div className="task-field task-full">
-              <label htmlFor="task-title">Título de la tarea *</label>
-              <input
-                id="task-title"
-                maxLength={120}
-                placeholder="Ej. Preparar declaración mensual"
-                value={form.title}
-                aria-invalid={!!errors.title}
-                onChange={e => updateForm('title', e.target.value)}
-              />
-              {errors.title && <small className="task-error">{errors.title}</small>}
-            </div>
-
-            <div className="task-field task-full">
-              <label>Prioridad de la tarea</label>
-              <div className="task-priority-options">
-                {(['LOW', 'MEDIUM', 'HIGH'] as TaskPriority[]).map(priority => (
-                  <button
-                    key={priority}
-                    type="button"
-                    aria-pressed={form.priority === priority}
-                    className={`task-priority-choice task-priority-${priority.toLowerCase()} ${form.priority === priority ? 'selected' : ''}`}
-                    onClick={() => updateForm('priority', priority)}
-                  >
-                    <span className="task-priority-dot" />
-                    {PRIORITY_LABEL[priority]}
-                    {form.priority === priority && <CheckCircle2 size={15} />}
-                  </button>
-                ))}
+        {showForm && canCreate && (
+          <form className="tk-create-panel" onSubmit={handleSubmit} noValidate>
+            <div className="tk-panel-head">
+              <div>
+                <h2 className="tk-panel-title">Nueva tarea</h2>
+                <p className="tk-panel-sub">Completa la información para registrar una tarea.</p>
               </div>
-              <small className="task-help">
-                La prioridad indica la importancia de la tarea, no su vencimiento.
-              </small>
-            </div>
-
-            <div className="task-field">
-              <label htmlFor="task-due">Fecha límite *</label>
-              <input
-                id="task-due"
-                type="date"
-                min={localToday()}
-                value={form.dueDate}
-                aria-invalid={!!errors.dueDate}
-                onChange={e => updateForm('dueDate', e.target.value)}
-              />
-              {errors.dueDate && <small className="task-error">{errors.dueDate}</small>}
-            </div>
-
-            <div className="task-field">
-              <label htmlFor="task-hours">Horas estimadas</label>
-              <input
-                id="task-hours"
-                type="number"
-                min="0"
-                step="0.5"
-                placeholder="Ej. 4"
-                value={form.estimatedHours}
-                aria-invalid={!!errors.estimatedHours}
-                onChange={e => updateForm('estimatedHours', e.target.value)}
-              />
-              {errors.estimatedHours && <small className="task-error">{errors.estimatedHours}</small>}
-            </div>
-
-            <div className="task-field task-full">
-              <label htmlFor="task-description">Descripción</label>
-              <textarea
-                id="task-description"
-                rows={4}
-                placeholder="Describe las actividades que deben realizarse..."
-                value={form.description}
-                onChange={e => updateForm('description', e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="task-form-footer">
-            <span>* Campos obligatorios</span>
-            <div className="task-form-actions">
               <button
                 type="button"
-                className="task-secondary-btn"
+                className="tk-close-btn"
                 onClick={closeForm}
                 disabled={saving}
+                aria-label="Cerrar formulario"
               >
-                Cancelar
-              </button>
-              <button type="submit" className="btn" disabled={saving}>
-                {saving ? 'Guardando…' : 'Crear tarea'}
+                <X size={18} />
               </button>
             </div>
-          </div>
-        </form>
-      )}
 
-
-      {loading ? (
-        <p>Cargando tareas…</p>
-      ) : (
-        <div className="task-create-panel">
-          <div className="task-form-heading">
-            <div>
-              <h2>Listado de tareas</h2>
-              <p>Consulta las tareas registradas y abre una para ver sus detalles.</p>
-            </div>
-            <span>{visible.length} tareas</span>
-          </div>
-
-          <div style={{ display: 'grid', gap: 12, marginTop: 20 }}>
-            {visible.map(t => {
-              const traffic = getTrafficLight(t)
-
-              return (
-                <Link
-                  key={t.id}
-                  to={`${base}/tasks/${t.id}`}
-                  className="task-card"
+            <div className="tk-form-grid">
+              <div className="tk-field">
+                <label className="tk-label" htmlFor="task-project">Proyecto *</label>
+                <select
+                  id="task-project"
+                  className="tk-select"
+                  value={form.projectId}
+                  aria-invalid={!!errors.projectId}
+                  onChange={e => updateForm('projectId', e.target.value)}
                 >
-                  <div className="task-card-title">
-                    <span>{t.title}</span>
-                    <span className={`priority-pill priority-${(t.priority ?? 'MEDIUM').toLowerCase()}`}>
-                      {PRIORITY_LABEL[t.priority ?? 'MEDIUM']}
-                    </span>
-                  </div>
+                  <option value="">Seleccionar proyecto</option>
+                  {projects.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {clients.find(c => c.id === p.clientId)?.name ?? ''}
+                    </option>
+                  ))}
+                </select>
+                {errors.projectId && <small className="tk-error-msg">{errors.projectId}</small>}
+              </div>
 
-                  <div className="task-card-meta">
-                    <span>{clientNameOfProject(t.projectId)} · {projectOf(t.projectId)?.name ?? '—'}</span>
-                    <span>Responsable: {userName(t.assignedUserId)}</span>
-                    <span><CalendarDays size={13} /> Vence {t.dueDate || '—'}</span>
-                    <span>Estado: {STATUS_LABEL[t.status]}</span>
-                  </div>
+              <div className="tk-field">
+                <label className="tk-label" htmlFor="task-assignee">Responsable</label>
+                <select
+                  id="task-assignee"
+                  className="tk-select"
+                  value={form.assignedUserId}
+                  aria-invalid={!!errors.assignedUserId}
+                  onChange={e => updateForm('assignedUserId', e.target.value)}
+                >
+                  <option value="">Sin asignar</option>
+                  {users.filter(u => u.active).map(u => (
+                    <option key={u.id} value={u.id}>{u.name}</option>
+                  ))}
+                </select>
+                {errors.assignedUserId && <small className="tk-error-msg">{errors.assignedUserId}</small>}
+              </div>
 
-                  <div className={`task-deadline task-deadline-${traffic.level}`}>
-                    {traffic.level === 'overdue' || traffic.level === 'danger'
-                      ? <AlertCircle size={14} />
-                      : traffic.level === 'completed'
-                        ? <CheckCircle2 size={14} />
-                        : <Clock3 size={14} />}
-                    <span>{traffic.label}</span>
-                  </div>
-                </Link>
-              )
-            })}
+              <div className="tk-field is-full">
+                <label className="tk-label" htmlFor="task-title">Título de la tarea *</label>
+                <input
+                  id="task-title"
+                  className="tk-input"
+                  maxLength={120}
+                  placeholder="Ej. Preparar declaración mensual"
+                  value={form.title}
+                  aria-invalid={!!errors.title}
+                  onChange={e => updateForm('title', e.target.value)}
+                />
+                {errors.title && <small className="tk-error-msg">{errors.title}</small>}
+              </div>
 
-            {visible.length === 0 && (
-              <p className="module-note">No hay tareas que coincidan con los filtros.</p>
-            )}
+              <div className="tk-field is-full">
+                <label className="tk-label">Prioridad de la tarea</label>
+                <div className="tk-priority-group">
+                  {(['LOW', 'MEDIUM', 'HIGH'] as TaskPriority[]).map(priority => (
+                    <button
+                      key={priority}
+                      type="button"
+                      aria-pressed={form.priority === priority}
+                      className={`tk-priority-btn prio-${priority.toLowerCase()} ${form.priority === priority ? 'selected' : ''}`}
+                      onClick={() => updateForm('priority', priority)}
+                    >
+                      <span className="tk-priority-dot" />
+                      {PRIORITY_LABEL[priority]}
+                      {form.priority === priority && <CheckCircle2 size={15} />}
+                    </button>
+                  ))}
+                </div>
+                <small className="tk-help-msg">
+                  La prioridad indica la importancia de la tarea, no su vencimiento.
+                </small>
+              </div>
+
+              <div className="tk-field">
+                <label className="tk-label" htmlFor="task-due">Fecha límite *</label>
+                <input
+                  id="task-due"
+                  className="tk-input"
+                  type="date"
+                  min={localToday()}
+                  value={form.dueDate}
+                  aria-invalid={!!errors.dueDate}
+                  onChange={e => updateForm('dueDate', e.target.value)}
+                />
+                {errors.dueDate && <small className="tk-error-msg">{errors.dueDate}</small>}
+              </div>
+
+              <div className="tk-field">
+                <label className="tk-label" htmlFor="task-hours">Horas estimadas</label>
+                <input
+                  id="task-hours"
+                  className="tk-input"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  placeholder="Ej. 4"
+                  value={form.estimatedHours}
+                  aria-invalid={!!errors.estimatedHours}
+                  onChange={e => updateForm('estimatedHours', e.target.value)}
+                />
+                {errors.estimatedHours && <small className="tk-error-msg">{errors.estimatedHours}</small>}
+              </div>
+
+              <div className="tk-field is-full">
+                <label className="tk-label" htmlFor="task-description">Descripción</label>
+                <textarea
+                  id="task-description"
+                  className="tk-textarea"
+                  rows={4}
+                  placeholder="Describe las actividades que deben realizarse..."
+                  value={form.description}
+                  onChange={e => updateForm('description', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="tk-form-footer">
+              <span>* Campos obligatorios</span>
+              <div className="tk-form-actions">
+                <button
+                  type="button"
+                  className="tk-btn-ghost"
+                  onClick={closeForm}
+                  disabled={saving}
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="tk-btn-primary" disabled={saving}>
+                  {saving ? 'Guardando…' : 'Crear tarea'}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {loading ? (
+          <p className="tk-loading">Cargando tareas…</p>
+        ) : (
+          <div className="tk-list-panel">
+            <div className="tk-list-sticky-head">
+              <div>
+                <h2 className="tk-panel-title">Listado de tareas</h2>
+                <p className="tk-panel-sub">Consulta las tareas registradas y abre una para ver sus detalles.</p>
+              </div>
+              <span className="tk-count-badge">
+                {visible.length} {visible.length === 1 ? 'tarea' : 'tareas'}
+              </span>
+            </div>
+
+            <div className="tk-list-scroll">
+              {visible.map(t => {
+                const traffic = getTrafficLight(t)
+
+                return (
+                  <Link
+                    key={t.id}
+                    to={`${base}/tasks/${t.id}`}
+                    className="tk-task-card"
+                  >
+                    <div className="tk-card-top">
+                      <span className="tk-card-title">{t.title}</span>
+                      <span className={`tk-priority-pill priority-${(t.priority ?? 'MEDIUM').toLowerCase()}`}>
+                        {PRIORITY_LABEL[t.priority ?? 'MEDIUM']}
+                      </span>
+                    </div>
+
+                    <div className="tk-card-meta">
+                      <span className="tk-meta-project">
+                        {clientNameOfProject(t.projectId)} · {projectOf(t.projectId)?.name ?? '—'}
+                      </span>
+                      <span>Responsable: {userName(t.assignedUserId)}</span>
+                      <span className="tk-meta-date">
+                        <CalendarDays size={13} /> Vence {t.dueDate || '—'}
+                      </span>
+                      <span>Estado: {STATUS_LABEL[t.status]}</span>
+                    </div>
+
+                    <div className={`tk-traffic-badge level-${traffic.level}`}>
+                      {traffic.level === 'overdue' || traffic.level === 'danger'
+                        ? <AlertCircle size={14} />
+                        : traffic.level === 'completed'
+                          ? <CheckCircle2 size={14} />
+                          : <Clock3 size={14} />}
+                      <span>{traffic.label}</span>
+                    </div>
+                  </Link>
+                )
+              })}
+
+              {visible.length === 0 && (
+                <p className="tk-empty-state">No hay tareas que coincidan con los filtros.</p>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-
+        )}
+      </div>
     </div>
   )
 }

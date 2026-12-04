@@ -20,6 +20,7 @@ import { entryDate } from '../../services/period'
 import { Client, Project, Task, TimeEntry } from '../../models'
 import CallSimulatorBar from '../../clientCalls/CallSimulatorBar'
 import CallSummaryTable from '../../clientCalls/CallSummaryTable'
+import './TimeTrackerPage.css'
 
 const WEEKLY_GOAL_SECONDS = 40 * 3600
 const DAY = 86400000
@@ -139,154 +140,367 @@ export default function TimeTrackerPage() {
   const activeTask = timer.active ? tasks.find((t) => t.id === timer.active!.taskId) : null
 
   return (
-    <div className="module-page">
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <h1>Registro de tiempos</h1>
-        <button className="btn btn-ghost" type="button" aria-haspopup="dialog" onClick={() => {
-          setSent(false)
-          setLatePick(emptyPick)
-          setLateOpen(true)
-          lateDialog.current?.showModal()
-        }}>Solicitar registro extemporáneo</button>
-      </header>
-      <p className="page-subtitle">{isOperator ? 'Tu tiempo capturado' : 'Tiempo capturado por el equipo'} · vinculado a tarea y cliente</p>
-
-      <CallSimulatorBar />
-      <CallSummaryTable />
-
-      <dialog ref={lateDialog} aria-label="Solicitar registro extemporáneo"
-        onClose={() => setLateOpen(false)}
-        style={{ width: 'min(32rem, 92vw)', maxHeight: '90vh', padding: 0, border: 0, borderRadius: 12 }}>
-        {lateOpen && <LateTimeForm title="Solicitar registro extemporáneo" onCancel={() => lateDialog.current?.close()}
-          activity={{ ...latePick, description: '' }} onSent={() => {
-            lateDialog.current?.close()
-            setSent(true)
-          }}>
-          <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={latePick} onChange={setLatePick} />
-        </LateTimeForm>}
-      </dialog>
-      {sent && <p role="status">Solicitud enviada a revisión. Las horas se sumarán al aprobarla.</p>}
-
-      {isOperator && <p><Link to="../expedientes">Consultar expediente de cliente</Link></p>}
-      <div className="tracker-top">
-        <div className="card">
-          <h2>Mi semana <small>Meta 40 h</small></h2>
-          <div className="weekly-row">
-            <div><span className="label">Objetivo</span><span className="value">40 h</span></div>
-            <div><span className="label">Registrado</span><span className="value">{hm(timer.weekSeconds)}</span></div>
-            <div><span className="label">Restante</span><span className="value">{hm(remaining)}</span></div>
+    <div className="time-tracker-slate slate-full-page">
+      <div className="tt-container">
+        <header className="tt-header">
+          <div>
+            <h1 className="tt-title">Registro de tiempos</h1>
+            <p className="tt-subtitle">
+              {isOperator ? 'Tu tiempo capturado' : 'Tiempo capturado por el equipo'} · vinculado a tarea y cliente
+            </p>
           </div>
-          <div className="week-bar"><div className="week-bar-fill" style={{ width: `${Math.min(100, (timer.weekSeconds / WEEKLY_GOAL_SECONDS) * 100)}%` }} /></div>
+          <button
+            className="tt-btn-ghost"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setSent(false)
+              setLatePick(emptyPick)
+              setLateOpen(true)
+              lateDialog.current?.showModal()
+            }}
+          >
+            Solicitar registro extemporáneo
+          </button>
+        </header>
+
+        <div className="tt-calls-wrapper">
+          <CallSimulatorBar />
+          <CallSummaryTable />
         </div>
 
-        <div className="card">
-          <h2>Mi cronómetro</h2>
-          {timer.active ? (
-            <div style={{ textAlign: 'center' }}>
-              <div className="timer-display" style={{ margin: '0 0 .3rem' }}>{formatClock(timer.elapsed)}</div>
-              <div className="muted" style={{ fontSize: '.85rem', marginBottom: '.8rem' }}>
-                {activeTask?.title ?? (timer.active.description || 'Sin descripción')}
-                {timer.active.status === 'PAUSED' && ' · en pausa'}
-              </div>
-              <div className="timer-actions">
-                {timer.running
-                  ? <button className="btn btn-ghost" onClick={timer.pause}>⏸ Pausar</button>
-                  : <button className="btn btn-ghost" onClick={timer.resume}>▶ Reanudar</button>}
-                <button className="btn btn-danger" onClick={() => (isUnassigned(timer.active) ? setStopOpen(true) : timer.stop())}>⏹ Detener</button>
-              </div>
-            </div>
-          ) : (
-            <div className="inline-form form-grid" style={{ border: 'none', padding: 0, marginBottom: 0 }}>
-              <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={pick} onChange={setPick} />
-              <input placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} />
-              <button type="button" onClick={handleStart}>▶ Iniciar</button>
-            </div>
+        <dialog
+          ref={lateDialog}
+          className="tt-dialog"
+          aria-label="Solicitar registro extemporáneo"
+          onClose={() => setLateOpen(false)}
+        >
+          {lateOpen && (
+            <LateTimeForm
+              title="Solicitar registro extemporáneo"
+              onCancel={() => lateDialog.current?.close()}
+              activity={{ ...latePick, description: '' }}
+              onSent={() => {
+                lateDialog.current?.close()
+                setSent(true)
+              }}
+            >
+              <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={latePick} onChange={setLatePick} />
+            </LateTimeForm>
           )}
-          {error && <p className="form-error" style={{ marginTop: '.6rem' }}>{error}</p>}
-        </div>
-      </div>
+        </dialog>
 
-      {stopOpen && <StopTimerModal timer={timer} onClose={() => setStopOpen(false)} />}
-
-      <div className="toolbar">
-        <select aria-label="Periodo" value={week} onChange={e => {
-          setWeek(e.target.value)
-          if (e.target.value) {
-            setFrom(localDay(Number(e.target.value)))
-            setTo(weekEnd(Number(e.target.value)))
-          }
-        }}>
-          <option value="">Rango personalizado</option>
-          {weekOptions().map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
-        </select>
-        <label>Desde <input type="date" value={from} onChange={e => { setWeek(''); setFrom(e.target.value) }} /></label>
-        <label>Hasta <input type="date" value={to} onChange={e => { setWeek(''); setTo(e.target.value) }} /></label>
-        {team && (
-          <select aria-label="Colaborador" value={employee} onChange={(e) => setEmployee(e.target.value)}>
-            <option value="">Empleado: Todos</option>
-            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
+        {sent && (
+          <div role="status" className="tt-alert-success">
+            Solicitud enviada a revisión. Las horas se sumarán al aprobarla.
+          </div>
         )}
-        <button className="btn push-right" onClick={() => { setSent(false); setShowManual(v => !v) }}>+ Solicitar registro</button>
-      </div>
 
-      {showManual && (
-        <form className="inline-form form-grid" onSubmit={handleManual}>
-          <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={manualPick} onChange={setManualPick} />
-          <input maxLength={1000} placeholder="Descripción (opcional)" value={manualDescription} onChange={(e) => setManualDescription(e.target.value)} />
-          <input type="date" value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })} required />
-          <input type="time" value={manual.from} onChange={(e) => setManual({ ...manual, from: e.target.value })} required />
-          <input type="time" value={manual.to} onChange={(e) => setManual({ ...manual, to: e.target.value })} required />
-          {manualError && <p role="alert">{manualError}</p>}
-          <button disabled={submitting} type="submit">Solicitar registro</button>
-        </form>
-      )}
+        {isOperator && (
+          <Link className="tt-operator-link" to="../expedientes">
+            Consultar expediente de cliente →
+          </Link>
+        )}
 
-      {profile && <LateTimeInbox key={profile.id} profile={profile} users={users} tasks={tasks} />}
-      {invalidPeriod && <p role="alert">Selecciona ambas fechas. La fecha final debe ser igual o posterior a la inicial.</p>}
-      {team && !invalidPeriod && <section className="card">
-        <h2>Horas por colaborador</h2>
-        {Array.from(new Set([...users.filter(u => !employee || u.id === employee).map(u => u.id), ...groups.keys()]))
-          .sort((a, b) => userName(a).localeCompare(userName(b), 'es'))
-          .map(id => {
-            const total = groups.get(id)
-            if (!total) return <p key={id}>{userName(id)} · {formatClock(0)}</p>
-            return <details key={id}>
-              <summary>{userName(id)} · {formatClock(total.seconds)}</summary>
-              <ul>{Array.from(total.children, ([client, c]) => <li key={client}>
-                {clientName(client)} · {formatClock(c.seconds)}
-                <ul>{Array.from(c.children, ([project, p]) => <li key={project}>
-                  {projectName(project)} · {formatClock(p.seconds)}
-                  <ul>{Array.from(p.children, ([task, t]) => <li key={task}>{taskTitle(task)} · {formatClock(t.seconds)}</li>)}</ul>
-                </li>)}</ul>
-              </li>)}</ul>
-            </details>
-          })}
-      </section>}
-      <h2>{team ? 'Historial de actividades del equipo' : 'Mi historial de actividades'}</h2>
-      <div style={{ overflowX: 'auto' }}>
-      <table className="data-table">
-        <thead>
-          <tr><th>Fecha</th><th>Empleado</th><th>Cliente</th><th>Proyecto</th><th>Tarea</th><th>Origen</th><th>Nivel</th><th className="num">Duración (hh:mm:ss)</th></tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && <tr><td colSpan={8} className="muted">Sin registros finalizados en el periodo.</td></tr>}
-          {rows.map((e) => (
-            <tr key={e.id}>
-              <td>{new Date(entryDate(e)).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-              <td>{userName(e.userId)}</td>
-              <td>{clientName(e.clientId)}</td>
-              <td>{projectName(e.projectId)}</td>
-              <td>{taskTitle(e.taskId)}{!e.taskId && e.description && ' · ' + e.description}</td>
-              <td>{originLabel[e.type] || 'Sin clasificar'}</td>
-              <td><span className="pill neutral">{LEVEL_LABEL[entryLevel(e, users)]}</span></td>
-              <td className="num">{formatClock(e.duration)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <div className="tt-top-grid">
+          <div className="tt-card">
+            <div className="tt-card-header">
+              <h2 className="tt-card-title">Mi semana</h2>
+              <span className="tt-goal-badge">Meta 40 h</span>
+            </div>
+
+            <div className="tt-weekly-stats">
+              <div className="tt-stat-box">
+                <span className="tt-stat-label">Objetivo</span>
+                <span className="tt-stat-value">40 h</span>
+              </div>
+              <div className="tt-stat-box">
+                <span className="tt-stat-label">Registrado</span>
+                <span className="tt-stat-value is-accent">{hm(timer.weekSeconds)}</span>
+              </div>
+              <div className="tt-stat-box">
+                <span className="tt-stat-label">Restante</span>
+                <span className="tt-stat-value">{hm(remaining)}</span>
+              </div>
+            </div>
+
+            <div className="tt-week-track">
+              <div
+                className="tt-week-fill"
+                style={{ width: `${Math.min(100, (timer.weekSeconds / WEEKLY_GOAL_SECONDS) * 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="tt-card">
+            <div className="tt-card-header">
+              <h2 className="tt-card-title">Mi cronómetro</h2>
+            </div>
+
+            {timer.active ? (
+              <div className="tt-active-timer">
+                <div className="tt-clock-display">{formatClock(timer.elapsed)}</div>
+                <div className="tt-clock-meta">
+                  {activeTask?.title ?? (timer.active.description || 'Sin descripción')}
+                  {timer.active.status === 'PAUSED' && ' · en pausa'}
+                </div>
+                <div className="tt-timer-controls">
+                  {timer.running ? (
+                    <button type="button" className="tt-btn-ghost" onClick={timer.pause}>
+                      ⏸ Pausar
+                    </button>
+                  ) : (
+                    <button type="button" className="tt-btn-ghost" onClick={timer.resume}>
+                      ▶ Reanudar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="tt-btn-danger"
+                    onClick={() => (isUnassigned(timer.active) ? setStopOpen(true) : timer.stop())}
+                  >
+                    ⏹ Detener
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="tt-picker-grid">
+                <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={pick} onChange={setPick} />
+                <input
+                  className="tt-input"
+                  placeholder="Descripción"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+                <button type="button" className="tt-btn-primary" style={{ gridColumn: '1 / -1' }} onClick={handleStart}>
+                  ▶ Iniciar
+                </button>
+              </div>
+            )}
+
+            {error && <p className="tt-alert-error" style={{ marginBottom: 0 }}>{error}</p>}
+          </div>
+        </div>
+
+        {stopOpen && <StopTimerModal timer={timer} onClose={() => setStopOpen(false)} />}
+
+        <div className="tt-toolbar-card">
+          <select
+            className="tt-select"
+            aria-label="Periodo"
+            value={week}
+            onChange={e => {
+              setWeek(e.target.value)
+              if (e.target.value) {
+                setFrom(localDay(Number(e.target.value)))
+                setTo(weekEnd(Number(e.target.value)))
+              }
+            }}
+          >
+            <option value="">Rango personalizado</option>
+            {weekOptions().map((w) => (
+              <option key={w.value} value={w.value}>{w.label}</option>
+            ))}
+          </select>
+
+          <label className="tt-date-field">
+            <span>Desde</span>
+            <input
+              className="tt-input"
+              type="date"
+              value={from}
+              onChange={e => { setWeek(''); setFrom(e.target.value) }}
+            />
+          </label>
+
+          <label className="tt-date-field">
+            <span>Hasta</span>
+            <input
+              className="tt-input"
+              type="date"
+              value={to}
+              onChange={e => { setWeek(''); setTo(e.target.value) }}
+            />
+          </label>
+
+          {team && (
+            <select
+              className="tt-select"
+              aria-label="Colaborador"
+              value={employee}
+              onChange={(e) => setEmployee(e.target.value)}
+            >
+              <option value="">Empleado: Todos</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          )}
+
+          <button
+            type="button"
+            className={showManual ? 'tt-btn-ghost push-right' : 'tt-btn-primary push-right'}
+            onClick={() => { setSent(false); setShowManual(v => !v) }}
+          >
+            {showManual ? 'Cancelar' : '+ Solicitar registro'}
+          </button>
+        </div>
+
+        {showManual && (
+          <form className="tt-manual-card" onSubmit={handleManual}>
+            <span className="tt-manual-label">Nueva solicitud de registro de tiempo</span>
+            <div className="tt-manual-grid">
+              <div className="tt-picker-grid" style={{ gridColumn: '1 / -1' }}>
+                <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={manualPick} onChange={setManualPick} />
+                <input
+                  className="tt-input"
+                  maxLength={1000}
+                  placeholder="Descripción (opcional)"
+                  value={manualDescription}
+                  onChange={(e) => setManualDescription(e.target.value)}
+                />
+              </div>
+
+              <input
+                className="tt-input"
+                type="date"
+                value={manual.date}
+                onChange={(e) => setManual({ ...manual, date: e.target.value })}
+                required
+              />
+              <input
+                className="tt-input"
+                type="time"
+                value={manual.from}
+                onChange={(e) => setManual({ ...manual, from: e.target.value })}
+                required
+              />
+              <input
+                className="tt-input"
+                type="time"
+                value={manual.to}
+                onChange={(e) => setManual({ ...manual, to: e.target.value })}
+                required
+              />
+              <button className="tt-btn-primary" disabled={submitting} type="submit">
+                {submitting ? 'Enviando…' : 'Solicitar registro'}
+              </button>
+            </div>
+            {manualError && <p role="alert" className="tt-alert-error" style={{ marginBottom: 0 }}>{manualError}</p>}
+          </form>
+        )}
+
+        {profile && (
+          <div className="tt-inbox-wrapper">
+            <LateTimeInbox key={profile.id} profile={profile} users={users} tasks={tasks} />
+          </div>
+        )}
+
+        {invalidPeriod && (
+          <p role="alert" className="tt-alert-error">
+            Selecciona ambas fechas. La fecha final debe ser igual o posterior a la inicial.
+          </p>
+        )}
+
+        {team && !invalidPeriod && (
+          <section className="tt-team-card">
+            <h2 className="tt-section-title">Horas por colaborador</h2>
+            {Array.from(new Set([...users.filter(u => !employee || u.id === employee).map(u => u.id), ...groups.keys()]))
+              .sort((a, b) => userName(a).localeCompare(userName(b), 'es'))
+              .map(id => {
+                const total = groups.get(id)
+                if (!total) {
+                  return (
+                    <p key={id} className="tt-team-empty-row">
+                      {userName(id)} · {formatClock(0)}
+                    </p>
+                  )
+                }
+                return (
+                  <details key={id} className="tt-team-details">
+                    <summary>{userName(id)} · {formatClock(total.seconds)}</summary>
+                    <ul>
+                      {Array.from(total.children, ([client, c]) => (
+                        <li key={client}>
+                          {clientName(client)} · {formatClock(c.seconds)}
+                          <ul>
+                            {Array.from(c.children, ([project, p]) => (
+                              <li key={project}>
+                                {projectName(project)} · {formatClock(p.seconds)}
+                                <ul>
+                                  {Array.from(p.children, ([task, t]) => (
+                                    <li key={task}>{taskTitle(task)} · {formatClock(t.seconds)}</li>
+                                  ))}
+                                </ul>
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )
+              })}
+          </section>
+        )}
+
+        <div className="tt-history-head">
+          <h2 className="tt-section-title" style={{ margin: 0 }}>
+            {team ? 'Historial de actividades del equipo' : 'Mi historial de actividades'}
+          </h2>
+          <span className="tt-count-badge">
+            {rows.length} {rows.length === 1 ? 'registro' : 'registros'}
+          </span>
+        </div>
+
+        <div className="tt-table-card">
+          <table className="tt-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Empleado</th>
+                <th>Cliente</th>
+                <th>Proyecto</th>
+                <th>Tarea</th>
+                <th>Origen</th>
+                <th>Nivel</th>
+                <th className="num">Duración (hh:mm:ss)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="tt-empty-row">
+                    Sin registros finalizados en el periodo.
+                  </td>
+                </tr>
+              )}
+              {rows.map((e) => (
+                <tr key={e.id}>
+                  <td data-label="Fecha">
+                    {new Date(entryDate(e)).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </td>
+                  <td data-label="Empleado">{userName(e.userId)}</td>
+                  <td data-label="Cliente">{clientName(e.clientId)}</td>
+                  <td data-label="Proyecto">{projectName(e.projectId)}</td>
+                  <td data-label="Tarea">
+                    {taskTitle(e.taskId)}{!e.taskId && e.description && ' · ' + e.description}
+                  </td>
+                  <td data-label="Origen">{originLabel[e.type] || 'Sin clasificar'}</td>
+                  <td data-label="Nivel">
+                    <span className="tt-level-pill">{LEVEL_LABEL[entryLevel(e, users)]}</span>
+                  </td>
+                  <td className="num" data-label="Duración">{formatClock(e.duration)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="tt-footnote">
+          Cada registro se asocia automáticamente al nivel del empleado (Junior / Senior / Administrador) para el cálculo del cobro estimado.
+        </p>
       </div>
-      <p className="footnote">Cada registro se asocia automáticamente al nivel del empleado (Junior / Senior / Administrador) para el cálculo del cobro estimado.</p>
     </div>
   )
 }
