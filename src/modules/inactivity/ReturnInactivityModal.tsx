@@ -8,6 +8,7 @@ import {
   inactivityService,
   type InactivityLog
 } from './inactivityService'
+import './Inactivity.css'
 
 interface Props {
   profile: AppUser
@@ -54,35 +55,17 @@ export default function ReturnInactivityModal({
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, 0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: '1rem'
-      }}
-    >
-      <div className="card" style={{ maxWidth: 460, width: '100%' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 8
-          }}
-        >
-          <span className="pill warn">
+    <div className="inactivity-modal-overlay">
+      <div className="inactivity-modal-card">
+        <div className="inactivity-modal-top">
+          <span className="inactivity-threshold-pill">
             <Clock size={14} /> Umbral configurado: {thresholdMinutes} min
           </span>
 
           {canConfigure && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="inactivity-modal-ghost-btn"
               onClick={() => setShowThresholdBox((v) => !v)}
               title="Configurar umbral (3 a 10 min)"
             >
@@ -91,8 +74,8 @@ export default function ReturnInactivityModal({
           )}
         </div>
 
-        <h2 style={{ marginTop: '.75rem' }}>¡Bienvenido de vuelta!</h2>
-        <p className="module-note">
+        <h2 className="inactivity-modal-title">¡Bienvenido de vuelta!</h2>
+        <p className="inactivity-modal-body">
           Estuviste{' '}
           <strong>
             {inactiveMinutes} {inactiveMinutes === 1 ? 'minuto' : 'minutos'}
@@ -103,43 +86,35 @@ export default function ReturnInactivityModal({
         </p>
 
         {showThresholdBox && canConfigure && (
-          <div
-            style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: 8,
-              padding: '.75rem',
-              margin: '.75rem 0',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              flexWrap: 'wrap'
-            }}
-          >
-            <label style={{ fontSize: '.85rem', fontWeight: 600 }}>
+          <div className="inactivity-threshold-box">
+            <label htmlFor="inactivity-threshold-input">
               Umbral ({MIN_INACTIVITY_MINUTES}–{MAX_INACTIVITY_MINUTES} min):
             </label>
             <input
+              id="inactivity-threshold-input"
               type="number"
               min={MIN_INACTIVITY_MINUTES}
               max={MAX_INACTIVITY_MINUTES}
               value={customThreshold}
               onChange={(e) => setCustomThreshold(Number(e.target.value))}
-              style={{ width: 70 }}
             />
             <button
               type="button"
-              className="btn btn-sm"
+              className="inactivity-modal-primary-btn is-sm"
               disabled={busy}
               onClick={handleSaveThreshold}
             >
-              Guardar umbral
+              {busy ? 'Guardando…' : 'Guardar umbral'}
             </button>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
-          <button type="button" className="btn" onClick={onDismiss}>
+        <div className="inactivity-modal-footer">
+          <button
+            type="button"
+            className="inactivity-modal-primary-btn"
+            onClick={onDismiss}
+          >
             Entendido
           </button>
         </div>

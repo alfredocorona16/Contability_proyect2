@@ -20,10 +20,9 @@ import { entryDate } from '../../services/period'
 import { Client, Project, Task, TimeEntry } from '../../models'
 import CallSimulatorBar from '../../clientCalls/CallSimulatorBar'
 import CallSummaryTable from '../../clientCalls/CallSummaryTable'
-import { useActiveCall } from '../../clientCalls/useActiveCall'
-import './TimeTrackerPage.css'
 import InactivityTable from '../inactivity/InactivityTable'
 import DailyReconciliationTray from '../reconciliation/DailyReconciliationTray'
+import './TimeTrackerPage.css'
 
 const WEEKLY_GOAL_SECONDS = 40 * 3600
 const DAY = 86400000
@@ -47,7 +46,6 @@ function weekOptions(count = 10) {
 export default function TimeTrackerPage() {
   const { profile } = useAuth()
   const timer = useTimer()
-  const { calls, liveSeconds } = useActiveCall()
   const users = useUsers()
   const [all, setAll] = useState<TimeEntry[]>([])
   const [clients, setClients] = useState<Client[]>([])
@@ -168,11 +166,6 @@ export default function TimeTrackerPage() {
           </button>
         </header>
 
-        <div className="tt-calls-wrapper">
-          <CallSimulatorBar />
-          <CallSummaryTable />
-        </div>
-
         <dialog
           ref={lateDialog}
           className="tt-dialog"
@@ -206,6 +199,7 @@ export default function TimeTrackerPage() {
           </Link>
         )}
 
+        {/* 1. Fila principal: Mi semana + Mi cronómetro */}
         <div className="tt-top-grid">
           <div className="tt-card">
             <div className="tt-card-header">
@@ -288,6 +282,7 @@ export default function TimeTrackerPage() {
 
         {stopOpen && <StopTimerModal timer={timer} onClose={() => setStopOpen(false)} />}
 
+        {/* 2. Barra de filtros y formulario de registro manual */}
         <div className="tt-toolbar-card">
           <select
             className="tt-select"
@@ -394,60 +389,13 @@ export default function TimeTrackerPage() {
           </form>
         )}
 
-        {profile && (
-          <div className="tt-inbox-wrapper">
-            <LateTimeInbox key={profile.id} profile={profile} users={users} tasks={tasks} />
-          </div>
-        )}
-
         {invalidPeriod && (
           <p role="alert" className="tt-alert-error">
             Selecciona ambas fechas. La fecha final debe ser igual o posterior a la inicial.
           </p>
         )}
 
-        {team && !invalidPeriod && (
-          <section className="tt-team-card">
-            <h2 className="tt-section-title">Horas por colaborador</h2>
-            {Array.from(new Set([...users.filter(u => !employee || u.id === employee).map(u => u.id), ...groups.keys()]))
-              .sort((a, b) => userName(a).localeCompare(userName(b), 'es'))
-              .map(id => {
-                const total = groups.get(id)
-                if (!total) {
-                  return (
-                    <p key={id} className="tt-team-empty-row">
-                      {userName(id)} · {formatClock(0)}
-                    </p>
-                  )
-                }
-                return (
-                  <details key={id} className="tt-team-details">
-                    <summary>{userName(id)} · {formatClock(total.seconds)}</summary>
-                    <ul>
-                      {Array.from(total.children, ([client, c]) => (
-                        <li key={client}>
-                          {clientName(client)} · {formatClock(c.seconds)}
-                          <ul>
-                            {Array.from(c.children, ([project, p]) => (
-                              <li key={project}>
-                                {projectName(project)} · {formatClock(p.seconds)}
-                                <ul>
-                                  {Array.from(p.children, ([task, t]) => (
-                                    <li key={task}>{taskTitle(task)} · {formatClock(t.seconds)}</li>
-                                  ))}
-                                </ul>
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )
-              })}
-          </section>
-        )}
-
+        {/* 3. Historial de actividades principal */}
         <div className="tt-history-head">
           <h2 className="tt-section-title" style={{ margin: 0 }}>
             {team ? 'Historial de actividades del equipo' : 'Mi historial de actividades'}
@@ -505,18 +453,73 @@ export default function TimeTrackerPage() {
           Cada registro se asocia automáticamente al nivel del empleado (Junior / Senior / Administrador) para el cálculo del cobro estimado.
         </p>
 
-        {profile && <InactivityTable profile={profile} />}
+        {/* 4. Bandeja de solicitudes + Resumen por colaborador en 2 columnas con scroll interno */}
+        {(profile || (team && !invalidPeriod)) && (
+          <div className={'tt-secondary-grid' + (!(team && !invalidPeriod) ? ' is-single' : '')}>
+            {profile && (
+              <div className="tt-inbox-wrapper">
+                <LateTimeInbox key={profile.id} profile={profile} users={users} tasks={tasks} />
+              </div>
+            )}
 
-        {profile && (
-          <DailyReconciliationTray
-            profile={profile}
-            clients={clients}
-            projects={projects}
-            tasks={tasks}
-            calls={calls}
-            liveSeconds={liveSeconds}
-          />
+            {team && !invalidPeriod && (
+              <section className="tt-team-card">
+                <h2 className="tt-section-title">Horas por colaborador</h2>
+                {Array.from(new Set([...users.filter(u => !employee || u.id === employee).map(u => u.id), ...groups.keys()]))
+                  .sort((a, b) => userName(a).localeCompare(userName(b), 'es'))
+                  .map(id => {
+                    const total = groups.get(id)
+                    if (!total) {
+                      return (
+                        <p key={id} className="tt-team-empty-row">
+                          {userName(id)} · {formatClock(0)}
+                        </p>
+                      )
+                    }
+                    return (
+                      <details key={id} className="tt-team-details">
+                        <summary>{userName(id)} · {formatClock(total.seconds)}</summary>
+                        <ul>
+                          {Array.from(total.children, ([client, c]) => (
+                            <li key={client}>
+                              {clientName(client)} · {formatClock(c.seconds)}
+                              <ul>
+                                {Array.from(c.children, ([project, p]) => (
+                                  <li key={project}>
+                                    {projectName(project)} · {formatClock(p.seconds)}
+                                    <ul>
+                                      {Array.from(p.children, ([task, t]) => (
+                                        <li key={task}>{taskTitle(task)} · {formatClock(t.seconds)}</li>
+                                      ))}
+                                    </ul>
+                                  </li>
+                                ))}
+                              </ul>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )
+                  })}
+              </section>
+            )}
+          </div>
         )}
+
+        {/* 5. Módulos adicionales (Llamadas, Inactividad y Conciliación diaria) */}
+        <div className="tt-extra-modules">
+          <CallSimulatorBar />
+          <CallSummaryTable />
+          {profile && <InactivityTable profile={profile} />}
+          {profile && (
+            <DailyReconciliationTray
+              profile={profile}
+              clients={clients}
+              projects={projects}
+              tasks={tasks}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
