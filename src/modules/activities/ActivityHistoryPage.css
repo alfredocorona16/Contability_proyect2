@@ -358,13 +358,37 @@
   display: none;
 }
 
-/* Tabla de actividades */
+/* Tabla de actividades con scroll interno y cabecera fija */
 .activity-history-slate .ah-table-card {
   background-color: var(--ah-bg-mid);
   border: 1px solid var(--ah-border-card);
   border-radius: 14px;
-  overflow: hidden;
+  max-height: 460px;
+  overflow-y: auto;
+  overflow-x: auto;
   box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0F172A;
+}
+
+.activity-history-slate .ah-table-card::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.activity-history-slate .ah-table-card::-webkit-scrollbar-track {
+  background: #0F172A;
+  border-radius: 0 14px 14px 0;
+}
+
+.activity-history-slate .ah-table-card::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 9999px;
+  border: 2px solid #0F172A;
+}
+
+.activity-history-slate .ah-table-card::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ah-accent);
 }
 
 .activity-history-slate .ah-table {
@@ -373,7 +397,10 @@
 }
 
 .activity-history-slate .ah-table thead th {
-  background-color: rgba(2, 6, 23, 0.45);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #090E1A;
   color: var(--ah-text-muted);
   font-size: 0.73rem;
   font-weight: 700;
@@ -382,6 +409,7 @@
   text-align: left;
   padding: 0.95rem 1rem;
   border-bottom: 1px solid var(--ah-border-card);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .activity-history-slate .ah-table thead th.num {
@@ -569,10 +597,12 @@
   }
 
   .activity-history-slate .ah-table-card {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    overflow: visible;
+    background-color: rgba(2, 6, 23, 0.35);
+    border: 1px solid var(--ah-border-card);
+    border-radius: 14px;
+    padding: 0.75rem;
+    max-height: 500px;
+    overflow-y: auto;
   }
 
   .activity-history-slate .ah-table,
@@ -595,6 +625,10 @@
     padding: 0.95rem 1.05rem;
     margin-bottom: 0.8rem;
     box-shadow: 0 10px 20px -5px rgba(2, 6, 23, 0.55);
+  }
+
+  .activity-history-slate .ah-table tbody tr:last-child {
+    margin-bottom: 0;
   }
 
   .activity-history-slate .ah-table tbody td {
