@@ -11,6 +11,8 @@ import {
 import { useAuth, homeRouteForRole } from '../hooks/useAuth'
 import { notificationsService } from '../modules/notifications/notificationsService'
 import { checkMyDeadlines } from '../modules/notifications/deadlineAlerts'
+import { useInactivityDetector } from '../modules/inactivity/useInactivityDetector'
+import ReturnInactivityModal from '../modules/inactivity/ReturnInactivityModal'
 import { initials } from '../services/period'
 import { can } from '../services/permissions'
 import QuickTimer from '../modules/timeTracker/QuickTimer'
@@ -316,6 +318,10 @@ export default function AppLayout() {
     profile?.id && profile?.active && !loadingCheck && !mustChangePassword
   )
 
+  const { activePrompt, thresholdMinutes, dismissPrompt } = useInactivityDetector(
+    isSessionReady ? profile : null
+  )
+
   // ===== NOTIFICACIONES EXISTENTES (ESPERA A QUE LA SESIÓN ESTÉ LISTA) =====
   useEffect(() => {
     if (!isSessionReady || !profile?.id) {
@@ -581,6 +587,15 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      {isSessionReady && activePrompt && (
+        <ReturnInactivityModal
+          profile={profile}
+          log={activePrompt}
+          thresholdMinutes={thresholdMinutes}
+          onDismiss={dismissPrompt}
+        />
+      )}
     </div>
   )
 }

@@ -260,7 +260,7 @@ export default function FieldRoutesPage() {
                     <span className="fr-place-cell">{r.destinationLabel || '—'}</span>
                   </td>
                   <td data-label="Estado">
-                    <span className={'fr-status-badge' + (r.status === 'FINALIZADO' ? ' is-done' : '')}>
+                    <span className={'fr-status-badge' + (r.status === 'FINALIZADA' ? ' is-done' : '')}>
                       {PHASE_LABELS[r.status] ?? r.status}
                     </span>
                   </td>

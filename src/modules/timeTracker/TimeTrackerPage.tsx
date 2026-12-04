@@ -21,6 +21,8 @@ import { Client, Project, Task, TimeEntry } from '../../models'
 import CallSimulatorBar from '../../clientCalls/CallSimulatorBar'
 import CallSummaryTable from '../../clientCalls/CallSummaryTable'
 import './TimeTrackerPage.css'
+import InactivityTable from '../inactivity/InactivityTable'
+import DailyReconciliationTray from '../reconciliation/DailyReconciliationTray'
 
 const WEEKLY_GOAL_SECONDS = 40 * 3600
 const DAY = 86400000
@@ -500,6 +502,17 @@ export default function TimeTrackerPage() {
         <p className="tt-footnote">
           Cada registro se asocia automáticamente al nivel del empleado (Junior / Senior / Administrador) para el cálculo del cobro estimado.
         </p>
+
+        {profile && <InactivityTable profile={profile} />}
+
+        {profile && (
+          <DailyReconciliationTray
+            profile={profile}
+            clients={clients}
+            projects={projects}
+            tasks={tasks}
+          />
+        )}
       </div>
     </div>
   )
