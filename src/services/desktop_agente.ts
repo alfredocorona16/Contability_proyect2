@@ -12,5 +12,6 @@ export async function setDesktopAgentSession(
       keepalive: true,
     })
   } catch {
+    // Si el agente no está corriendo o el puerto no responde, no interrumpe la sesión
   }
 }

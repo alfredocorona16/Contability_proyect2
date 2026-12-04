@@ -1,0 +1,8 @@
+{
+  "user_id": "oZge1gDLgHZHrhdPrGZ15QIo1Bs1",
+  "session_active": false,
+  "interval_seconds": 2,
+  "sync_every_seconds": 30,
+  "idle_threshold_seconds": 300,
+  "watch_users_listener": true
+}

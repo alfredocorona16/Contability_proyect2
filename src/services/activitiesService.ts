@@ -1,5 +1,12 @@
-import { getFirestore, collection, query, where, onSnapshot, orderBy } from 'firebase/firestore'
-import { AppUser } from '../models'
+import {
+  getFirestore,
+  collection,
+  query,
+  where,
+  onSnapshot,
+  orderBy,
+  type QueryConstraint,
+} from 'firebase/firestore'
 
 export interface ActivityItem {
   id: string
@@ -11,19 +18,44 @@ export interface ActivityItem {
 }
 
 export const activitiesService = {
-  subscribeToTeamActivities: (callback: (activities: ActivityItem[]) => void) => {
-    const db = getFirestore()
-    const q = query(
-      collection(db, 'activities'),
-      orderBy('createdAt', 'desc')
-    )
+  subscribeToTeamActivities: (
+    callback: (activities: ActivityItem[]) => void,
+    options?: {
+      userId?: string
+      onError?: (err: unknown) => void
+    }
+  ): (() => void) => {
+    const uid = options?.userId?.trim()
+    if (options && 'userId' in options && !uid) {
+      callback([])
+      return () => {}
+    }
 
-    return onSnapshot(q, (snapshot) => {
-      const items: ActivityItem[] = []
-      snapshot.forEach((doc) => {
-        items.push({ id: doc.id, ...doc.data() } as ActivityItem)
-      })
-      callback(items)
-    })
-  }
+    const db = getFirestore()
+    const constraints: QueryConstraint[] = []
+    if (uid) {
+      constraints.push(where('userId', '==', uid))
+    }
+    constraints.push(orderBy('createdAt', 'desc'))
+
+    const q = query(collection(db, 'activities'), ...constraints)
+
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const items: ActivityItem[] = []
+        snapshot.forEach((docSnap) => {
+          items.push({ id: docSnap.id, ...docSnap.data() } as ActivityItem)
+        })
+        callback(items)
+      },
+      (err) => {
+        if (options?.onError) {
+          options.onError(err)
+        } else {
+          console.error('Error escuchando activities:', err)
+        }
+      }
+    )
+  },
 }

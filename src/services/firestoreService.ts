@@ -10,6 +10,7 @@ import {
   query,
   orderBy,
   QueryConstraint,
+  FirestoreError,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 
@@ -17,6 +18,10 @@ import { db } from '../firebase/config'
 // Cada módulo (users, clients, projects, tasks, ...) lo instancia con su propio nombre de colección.
 export function createFirestoreService<T extends { id: string }>(collectionName: string) {
   const colRef = collection(db, collectionName)
+
+  const defaultErrorHandler = (err: FirestoreError) => {
+    console.warn(`Error en listener de Firestore (${collectionName}):`, err)
+  }
 
   return {
     async list(constraints: QueryConstraint[] = []): Promise<T[]> {
@@ -47,10 +52,22 @@ export function createFirestoreService<T extends { id: string }>(collectionName:
     },
 
     // Suscripción en tiempo real a un solo documento.
-    subscribeOne(id: string, callback: (item: T | null) => void): () => void {
-      return onSnapshot(doc(db, collectionName, id), (snap) => {
-        callback(snap.exists() ? ({ id: snap.id, ...snap.data() } as T) : null)
-      })
+    subscribeOne(
+      id: string,
+      callback: (item: T | null) => void,
+      onError?: (error: FirestoreError) => void
+    ): () => void {
+      if (!id) {
+        callback(null)
+        return () => {}
+      }
+      return onSnapshot(
+        doc(db, collectionName, id),
+        (snap) => {
+          callback(snap.exists() ? ({ id: snap.id, ...snap.data() } as T) : null)
+        },
+        onError ?? defaultErrorHandler
+      )
     },
 
     // Suscripción en tiempo real, útil para dashboards y listas que deben
@@ -58,12 +75,16 @@ export function createFirestoreService<T extends { id: string }>(collectionName:
     subscribe(
       callback: (items: T[]) => void,
       constraints: QueryConstraint[] = [],
-      onError?: (error: Error) => void
+      onError?: (error: FirestoreError) => void
     ): () => void {
       const q = query(colRef, ...constraints)
-      return onSnapshot(q, (snap) => {
-        callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T))
-      }, onError)
+      return onSnapshot(
+        q,
+        (snap) => {
+          callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T))
+        },
+        onError ?? defaultErrorHandler
+      )
     },
   }
 }

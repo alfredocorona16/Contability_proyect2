@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { where, getFirestore, doc, getDoc } from 'firebase/firestore'
+import {
+  where,
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from 'firebase/firestore'
 import { useAuth, homeRouteForRole } from '../hooks/useAuth'
 import { notificationsService } from '../modules/notifications/notificationsService'
 import { checkMyDeadlines } from '../modules/notifications/deadlineAlerts'
 import { initials } from '../services/period'
 import { can } from '../services/permissions'
-import { setDesktopAgentSession } from '../services/desktop_agente'
 import QuickTimer from '../modules/timeTracker/QuickTimer'
 import SessionTimer from '../modules/timeTracker/SessionTimer'
 import { Role } from '../models'
@@ -101,20 +107,13 @@ export default function AppLayout() {
   const [mustChangePassword, setMustChangePassword] = useState(false)
   const [loadingCheck, setLoadingCheck] = useState(true)
 
-  // ===== NOTIFICACIONES EXISTENTES =====
-  useEffect(() => {
-    if (!profile) return
-
-    return notificationsService.subscribe(
-      (items) => setUnread(items.filter((n) => !n.read).length),
-      [where('userId', '==', profile.id)]
-    )
-  }, [profile])
-
   // ===== SEGURIDAD ORIGINAL =====
   useEffect(() => {
     const checkPasswordStatus = async () => {
-      if (!profile) return
+      if (!profile?.id) {
+        setLoadingCheck(false)
+        return
+      }
 
       setLoadingCheck(true)
 
@@ -139,18 +138,46 @@ export default function AppLayout() {
     }
 
     void checkPasswordStatus()
-  }, [profile])
+  }, [profile?.id])
 
   const isSessionReady = Boolean(
     profile?.id && profile?.active && !loadingCheck && !mustChangePassword
   )
 
-  // ===== ACTIVACIÓN AUTOMÁTICA DEL AGENTE AL INICIAR SESIÓN =====
+  // ===== NOTIFICACIONES EXISTENTES (ESPERA A QUE LA SESIÓN ESTÉ LISTA) =====
   useEffect(() => {
-    if (!isSessionReady || !profile?.id) return
+    if (!isSessionReady || !profile?.id) {
+      setUnread(0)
+      return
+    }
 
-    void setDesktopAgentSession(profile.id, true)
+    return notificationsService.subscribe(
+      (items) => setUnread(items.filter((n) => !n.read).length),
+      [where('userId', '==', profile.id)]
+    )
   }, [isSessionReady, profile?.id])
+
+  // ===== SINCRONIZACIÓN DE ESTADO DEL AGENTE EN FIRESTORE =====
+  useEffect(() => {
+    if (!profile?.id || loadingCheck) return
+
+    const db = getFirestore()
+    const userDocRef = doc(db, 'users', profile.id)
+
+    void setDoc(
+      userDocRef,
+      {
+        agentActive: isSessionReady,
+        agentUpdatedAt: serverTimestamp()
+      },
+      { merge: true }
+    ).catch((err) => {
+      console.warn(
+        'No se pudo actualizar el estado del agente en Firestore:',
+        err
+      )
+    })
+  }, [isSessionReady, loadingCheck, profile?.id])
 
   // ===== NOTIFICACIONES GRATUITAS NUEVAS =====
   useEffect(() => {
@@ -210,7 +237,7 @@ export default function AppLayout() {
             borderRadius: '6px'
           }}
         >
-          ⚠️ <strong>Cambio de contraseña obligatorio:</strong>{' '}
+          <strong>Cambio de contraseña obligatorio:</strong>{' '}
           Esta es una cuenta nueva. Por seguridad, debes
           cambiar tu contraseña temporal para poder utilizar
           el sistema.
@@ -229,7 +256,24 @@ export default function AppLayout() {
   const canCreateTask = can(profile.role, 'tasks.create')
 
   const handleLogout = async () => {
-    await setDesktopAgentSession(profile.id, false)
+    try {
+      const db = getFirestore()
+      const userDocRef = doc(db, 'users', profile.id)
+      await setDoc(
+        userDocRef,
+        {
+          agentActive: false,
+          agentUpdatedAt: serverTimestamp()
+        },
+        { merge: true }
+      )
+    } catch (err) {
+      console.warn(
+        'No se pudo marcar agentActive=false al cerrar sesión:',
+        err
+      )
+    }
+
     await logout()
     navigate('/login', { replace: true })
   }

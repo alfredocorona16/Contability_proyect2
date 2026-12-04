@@ -1,0 +1,15 @@
+{
+  "event_id": "550e8400-e29b-41d4-a716-446655440000",
+  "user_id": "contador_01",
+  "source": "desktop_agent",
+  "os": "windows",
+  "captured_at": "2026-12-03T13:49:00-06:00",
+  "interval_seconds": 2,
+  "process_name": "EXCEL.EXE",
+  "window_title": "Papel_Trabajo_Impuestos_BS_Ecologico_Nov2026.xlsx - Excel",
+  "file_path": null,
+  "browser_url": null,
+  "is_idle": false,
+  "idle_seconds": 0,
+  "synced": 0
+}

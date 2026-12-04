@@ -47,7 +47,7 @@ export default function ActivityHistoryPage() {
     const u1 = activitiesService.subscribe((items) => { setAll(items); setLoading(false) }, [where('userId', '==', profile.id)])
     const u2 = timeSuggestionsService.subscribe(setSuggestions, [where('userId', '==', profile.id)])
     return () => { u1(); u2() }
-  }, [profile])
+  }, [profile?.id])
 
   const [start, end] = dayRange(day)
   const rows = useMemo(

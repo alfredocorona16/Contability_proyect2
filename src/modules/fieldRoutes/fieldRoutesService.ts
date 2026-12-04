@@ -45,7 +45,7 @@ export const fieldRoutesService = {
       },
       (err) => {
         if (onError) onError(err);
-        else console.error('Error escuchando fieldRoutes:', err);
+        else console.warn('Error escuchando fieldRoutes:', err);
       }
     );
   },
@@ -71,31 +71,49 @@ export async function saveOfficeLocation(config: OfficeLocationConfig): Promise<
   await setDoc(doc(db, 'settings', 'officeLocation'), config, { merge: true });
 }
 
-export function subscribeClients(onData: (clients: ClientGeoItem[]) => void): Unsubscribe {
-  return onSnapshot(collection(db, 'clients'), (snap) => {
-    const list: ClientGeoItem[] = snap.docs.map((d) => ({
-      id: d.id,
-      name: (d.data().name as string) || d.id,
-      lat: d.data().lat,
-      lng: d.data().lng,
-      radiusMeters: d.data().radiusMeters,
-      addressLabel: d.data().addressLabel,
-    }));
-    onData(list);
-  });
+export function subscribeClients(
+  onData: (clients: ClientGeoItem[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  return onSnapshot(
+    collection(db, 'clients'),
+    (snap) => {
+      const list: ClientGeoItem[] = snap.docs.map((d) => ({
+        id: d.id,
+        name: (d.data().name as string) || d.id,
+        lat: d.data().lat,
+        lng: d.data().lng,
+        radiusMeters: d.data().radiusMeters,
+        addressLabel: d.data().addressLabel,
+      }));
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.warn('Error escuchando clients en rutas:', err);
+    }
+  );
 }
 
 export function subscribeFieldRoutes(
-  onData: (routes: FieldRouteRecord[], activeMine: FieldRouteRecord | null) => void
+  onData: (routes: FieldRouteRecord[], activeMine: FieldRouteRecord | null) => void,
+  onError?: (err: unknown) => void
 ): Unsubscribe {
   const q = query(collection(db, 'fieldRoutes'), orderBy('startedAt', 'desc'));
-  return onSnapshot(q, (snap) => {
-    const uid = auth.currentUser?.uid;
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as FieldRouteRecord));
-    const activeMine =
-      list.find((r) => r.userId === uid && r.status !== 'FINALIZADA') ?? null;
-    onData(list, activeMine);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const uid = auth.currentUser?.uid;
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as FieldRouteRecord));
+      const activeMine =
+        list.find((r) => r.userId === uid && r.status !== 'FINALIZADA') ?? null;
+      onData(list, activeMine);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.warn('Error escuchando fieldRoutes:', err);
+    }
+  );
 }
 
 export async function createFieldRoute(params: {

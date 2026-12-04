@@ -9,6 +9,7 @@ import {
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db } from '../firebase/config'
 import { AppUser, Role } from '../models'
+import { setDesktopAgentSession } from '../services/desktop_agente'
 
 interface AuthContextValue {
   firebaseUser: FirebaseUser | null
@@ -27,23 +28,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
+
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!active) return
       setFirebaseUser(fbUser)
-      if (fbUser) {
-        // El perfil (rol, nombre, estado activo) vive en la colección "users",
-        // indexada por el mismo uid que genera Firebase Authentication.
+
+      if (!fbUser) {
+        void setDesktopAgentSession(null, false)
+        setProfile(null)
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      try {
+        await fbUser.getIdToken()
         const snap = await getDoc(doc(db, 'users', fbUser.uid))
+        if (!active) return
+
         if (snap.exists()) {
-          setProfile({ id: snap.id, ...snap.data() } as AppUser)
+          const userData = { id: snap.id, ...snap.data() } as AppUser
+          const isUserActive = userData.active !== false
+          setProfile(userData)
+          void setDesktopAgentSession(fbUser.uid, isUserActive)
         } else {
+          void setDesktopAgentSession(fbUser.uid, false)
           setProfile(null)
         }
-      } else {
-        setProfile(null)
+      } catch (err) {
+        console.warn('No se pudo cargar el perfil de usuario en Firestore:', err)
+        if (active) {
+          void setDesktopAgentSession(null, false)
+          setProfile(null)
+        }
+      } finally {
+        if (active) setLoading(false)
       }
-      setLoading(false)
     })
-    return unsub
+
+    return () => {
+      active = false
+      unsub()
+    }
   }, [])
 
   const login = async (email: string, password: string) => {
@@ -51,6 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = async () => {
+    await setDesktopAgentSession(null, false)
+    setProfile(null)
     await signOut(auth)
   }
 
@@ -73,11 +102,6 @@ export function useAuth() {
 
 export function homeRouteForRole(role: Role | undefined): string {
   switch (role) {
-    // Superusuario y Administrador comparten el mismo segmento de rutas
-    // (/admin): según el documento de roles, ambos tienen alcance muy
-    // similar (todos los módulos operativos). Si más adelante se necesita
-    // diferenciar permisos finos entre ellos, se resuelve dentro de cada
-    // página con profile.role, sin necesidad de duplicar rutas.
     case 'SUPERUSER':
     case 'ADMIN':
       return '/admin'
