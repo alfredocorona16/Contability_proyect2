@@ -23,4 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 playwright-report/
-test-results/
+test-results/deskop_agent/tracker_local.db
+deskop_agent/tracker_local.db-wal
+deskop_agent/tracker_local.db-shm
