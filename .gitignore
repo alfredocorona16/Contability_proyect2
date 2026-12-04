@@ -26,7 +26,4 @@ playwright-report/
 test-results/deskop_agent/tracker_local.db
 deskop_agent/tracker_local.db-wal
 deskop_agent/tracker_local.db-shm
-
-# Credenciales de Firebase / Service Account
-deskop_agent/*firebase-adminsdk*.json
 *firebase-adminsdk*.json

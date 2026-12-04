@@ -11,9 +11,13 @@ import {
 import { useAuth, homeRouteForRole } from '../hooks/useAuth'
 import { notificationsService } from '../modules/notifications/notificationsService'
 import { checkMyDeadlines } from '../modules/notifications/deadlineAlerts'
+import { useInactivityDetector } from '../modules/inactivity/useInactivityDetector'
+import ReturnInactivityModal from '../modules/inactivity/ReturnInactivityModal'
 import { initials } from '../services/period'
 import { can } from '../services/permissions'
+import QuickTimer from '../modules/timeTracker/QuickTimer'
 import SessionTimer from '../modules/timeTracker/SessionTimer'
+import ActiveCallBanner from '../clientCalls/ActiveCallBanner'
 import { Role } from '../models'
 import PanelUser from '../modules/panel_user/PanelUser'
 import './AppLayout.css'
@@ -27,8 +31,7 @@ interface NavItem {
 const nav = (
   base: string,
   extra: NavItem[] = [],
-  withClients = true,
-  includeTeamPanel = true
+  withClients = true
 ): NavItem[] => [
   { label: 'Dashboard', to: base },
   ...(withClients
@@ -38,14 +41,7 @@ const nav = (
   { label: 'Tablero Kanban', to: `${base}/kanban` },
   { label: 'Registro de tiempos', to: `${base}/time-tracker` },
   { label: 'Rutas de campo', to: `${base}/field-routes` },
-  ...(includeTeamPanel
-    ? [
-        {
-          label: 'Administradores y colaboradores',
-          to: `${base}/activities`
-        }
-      ]
-    : []),
+  { label: 'Historial de actividades', to: `${base}/activities` },
   { label: 'Sugerencias de horas', to: `${base}/suggestions` },
   ...(withClients
     ? [
@@ -63,54 +59,41 @@ const nav = (
   { label: 'Mi perfil', to: `${base}/panel-user` }
 ]
 
-const buildManagementNav = (base: string): NavItem[] =>
-  nav(
-    base,
-    [
-      {
-        label: 'Asignación de equipo',
-        to: `${base}/activities`,
-        section: 'Administración'
-      },
-      {
-        label: 'Usuarios',
-        to: `${base}/users`,
-        section: 'Administración'
-      },
-      {
-        label: 'Aplicaciones',
-        to: `${base}/tracked-apps`,
-        section: 'Administración'
-      },
-      {
-        label: 'Tarifas por cliente',
-        to: `${base}/rates`,
-        section: 'Administración'
-      },
-      {
-        label: 'Costo por hora',
-        to: `${base}/costs`,
-        section: 'Administración'
-      }
-    ],
-    true,
-    true
-  )
+// Superusuario y Administrador comparten menú.
+const ADMIN_NAV = nav('/admin', [
+  {
+    label: 'Usuarios',
+    to: '/admin/users',
+    section: 'Administración'
+  },
+  {
+    label: 'Aplicaciones',
+    to: '/admin/tracked-apps',
+    section: 'Administración'
+  },
+  {
+    label: 'Tarifas por cliente',
+    to: '/admin/rates',
+    section: 'Administración'
+  },
+  {
+    label: 'Costo por hora',
+    to: '/admin/costs',
+    section: 'Administración'
+  }
+])
 
-const ADMIN_NAV = buildManagementNav('/admin')
-const SUPERVISOR_NAV = buildManagementNav('/supervisor')
-
-const NAV_BY_ROLE: Partial<Record<Role | 'SUPERVISOR', NavItem[]>> = {
+const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   SUPERUSER: ADMIN_NAV,
-  SUPERVISOR: SUPERVISOR_NAV,
   ADMIN: ADMIN_NAV,
-  OPERATOR: nav('/operator', [], false, false)
+  SUPERVISOR: nav('/supervisor'),
+  OPERATOR: nav('/operator', [], false)
 }
 
-const ROLE_LABEL: Partial<Record<Role | 'SUPERVISOR', string>> = {
+const ROLE_LABEL: Record<Role, string> = {
   SUPERUSER: 'Superusuario',
-  SUPERVISOR: 'Supervisor',
   ADMIN: 'Administrador',
+  SUPERVISOR: 'Supervisor',
   OPERATOR: 'Operador / Colaborador'
 }
 
@@ -180,8 +163,6 @@ function NavIcon({ label }: { label: string }) {
           <circle cx="12" cy="10" r="3" />
         </svg>
       )
-    case 'Administradores y colaboradores':
-    case 'Asignación de equipo':
     case 'Historial de actividades':
       return (
         <svg {...props}>
@@ -290,6 +271,7 @@ export default function AppLayout() {
   const [loadingCheck, setLoadingCheck] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
+  // Cerrar menú móvil con tecla Escape
   useEffect(() => {
     if (!mobileMenuOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -299,6 +281,7 @@ export default function AppLayout() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileMenuOpen])
 
+  // ===== SEGURIDAD ORIGINAL =====
   useEffect(() => {
     const checkPasswordStatus = async () => {
       if (!profile?.id) {
@@ -331,19 +314,15 @@ export default function AppLayout() {
     void checkPasswordStatus()
   }, [profile?.id])
 
-  const normalizedRole = String(profile?.role || '').trim().toUpperCase()
-  const isSupervisor =
-    normalizedRole === 'SUPERVISOR' || normalizedRole === 'SUPERUSER'
-  const showSessionTimer =
-    normalizedRole === 'OPERATOR' || normalizedRole === 'ADMIN'
   const isSessionReady = Boolean(
-    profile?.id &&
-      profile?.active &&
-      !loadingCheck &&
-      !mustChangePassword &&
-      !isSupervisor
+    profile?.id && profile?.active && !loadingCheck && !mustChangePassword
   )
 
+  const { activePrompt, thresholdMinutes, dismissPrompt } = useInactivityDetector(
+    isSessionReady ? profile : null
+  )
+
+  // ===== NOTIFICACIONES EXISTENTES (ESPERA A QUE LA SESIÓN ESTÉ LISTA) =====
   useEffect(() => {
     if (!isSessionReady || !profile?.id) {
       setUnread(0)
@@ -356,6 +335,7 @@ export default function AppLayout() {
     )
   }, [isSessionReady, profile?.id])
 
+  // ===== SINCRONIZACIÓN DE ESTADO DEL AGENTE EN FIRESTORE =====
   useEffect(() => {
     if (!profile?.id || loadingCheck) return
 
@@ -365,7 +345,7 @@ export default function AppLayout() {
     void setDoc(
       userDocRef,
       {
-        agentActive: isSupervisor ? false : isSessionReady,
+        agentActive: isSessionReady,
         agentUpdatedAt: serverTimestamp()
       },
       { merge: true }
@@ -375,8 +355,9 @@ export default function AppLayout() {
         err
       )
     })
-  }, [isSessionReady, isSupervisor, loadingCheck, profile?.id])
+  }, [isSessionReady, loadingCheck, profile?.id])
 
+  // ===== NOTIFICACIONES GRATUITAS NUEVAS =====
   useEffect(() => {
     if (!isSessionReady || !profile?.id) return
 
@@ -413,6 +394,7 @@ export default function AppLayout() {
     )
   }
 
+  // ===== CAMBIO OBLIGATORIO DE CONTRASEÑA =====
   if (mustChangePassword) {
     return (
       <main
@@ -448,9 +430,7 @@ export default function AppLayout() {
   }
 
   const base = homeRouteForRole(profile.role)
-  const roleKey = normalizedRole as Role | 'SUPERVISOR'
-  const items = NAV_BY_ROLE[roleKey] ?? nav(base, [], false, false)
-  const roleLabel = ROLE_LABEL[roleKey] ?? profile.role
+  const items = NAV_BY_ROLE[profile.role]
   const canCreateTask = can(profile.role, 'tasks.create')
 
   const handleLogout = async () => {
@@ -538,22 +518,14 @@ export default function AppLayout() {
           </button>
 
           <span className="role-badge">
-            {roleLabel}
+            {ROLE_LABEL[profile.role]}
           </span>
 
           <span className="topbar-spacer" />
 
-          {isSupervisor && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => navigate(`${base}/activities`)}
-            >
-              Asignar colaboradores
-            </button>
-          )}
+          <SessionTimer active={isSessionReady} />
 
-          {showSessionTimer && <SessionTimer active={isSessionReady} />}
+          <QuickTimer />
 
           {canCreateTask && (
             <button
@@ -609,10 +581,21 @@ export default function AppLayout() {
           </button>
         </header>
 
+        <ActiveCallBanner />
+
         <main className="content">
           <Outlet />
         </main>
       </div>
+
+      {isSessionReady && activePrompt && (
+        <ReturnInactivityModal
+          profile={profile}
+          log={activePrompt}
+          thresholdMinutes={thresholdMinutes}
+          onDismiss={dismissPrompt}
+        />
+      )}
     </div>
   )
 }

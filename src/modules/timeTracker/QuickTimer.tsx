@@ -3,40 +3,15 @@ import { useTimer, isUnassigned } from './useTimer'
 import StopTimerModal from './StopTimerModal'
 import { formatClock } from '../../services/billing'
 
-// Botón de la barra superior (visible en todas las pantallas): un clic empieza a contar
-// sin elegir nada; al detenerlo se asigna a un cliente, proyecto o tarea.
+// Barra superior: muestra el cronómetro en curso únicamente cuando hay uno activo.
 export default function QuickTimer() {
   const timer = useTimer({ activeOnly: true })
   const { active, running, elapsed } = timer
-  const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const start = async () => {
-    if (busy) return // evita crear dos cronómetros con un doble clic
-    setBusy(true)
-    setError(null)
-    try {
-      setError(await timer.start({ clientId: '', projectId: '', taskId: '', description: '' }))
-    } catch {
-      setError('No se pudo iniciar el cronómetro.')
-    } finally {
-      setBusy(false)
-    }
-  }
+  if (!active) return null
 
   const stop = () => (isUnassigned(active) ? setOpen(true) : timer.stop())
-
-  if (!active) {
-    return (
-      <>
-        {error && <span className="form-error" style={{ gridColumn: 'auto' }}>{error}</span>}
-        <button className="btn btn-sm quick-start" onClick={start} disabled={busy} title="Empieza a contar tu tiempo ahora; después asignas cliente y proyecto">
-          ▶ Iniciar ahora
-        </button>
-      </>
-    )
-  }
 
   return (
     <>

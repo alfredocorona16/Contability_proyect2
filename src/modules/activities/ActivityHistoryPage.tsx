@@ -32,7 +32,7 @@ interface HierarchyUser {
   id: string
   name?: string
   email?: string
-  role?: 'SUPERUSER' | 'ADMIN' | 'OPERATOR' | string
+  role?: 'SUPERUSER' | 'ADMIN' | 'SUPERVISOR' | 'OPERATOR' | string
   assignedAdminId?: string | null
 }
 
@@ -566,11 +566,12 @@ function AdminTeamHistoryPanel({ adminId }: { adminId: string }) {
       {loading ? (
         <p>Cargando colaboradores…</p>
       ) : team.length === 0 ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
-            No tienes colaboradores asignados actualmente.
-          </p>
-        </div>
+        <ActivityDetailView
+          targetUserId={adminId}
+          targetLabel="Historial de actividades"
+          subtitle="Sin colaboradores asignados aún; mostrando tu historial directo"
+          allowActions={true}
+        />
       ) : (
         <div className="stats-grid">
           {team.map((collab) => (
@@ -610,7 +611,7 @@ export default function ActivityHistoryPage() {
     return <SuperuserHierarchyPanel />
   }
 
-  if (profile.role === 'ADMIN') {
+  if (profile.role === 'ADMIN' || profile.role === 'SUPERVISOR') {
     return <AdminTeamHistoryPanel adminId={profile.id} />
   }
 

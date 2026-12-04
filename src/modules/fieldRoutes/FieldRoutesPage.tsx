@@ -7,6 +7,7 @@ import { formatClock } from '../../services/billing';
 import { FieldRouteRecord, PHASE_LABELS, formatTimeClock } from './geoMath';
 import { useFieldRoute } from './useFieldRoute';
 import { RouteMapModal } from './RouteMapModal';
+import './FieldRoutesPage.css';
 
 export default function FieldRoutesPage() {
   const { profile } = useAuth();
@@ -58,200 +59,240 @@ export default function FieldRoutesPage() {
   };
 
   return (
-    <div className="module-page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1>Tiempo en campo abierto</h1>
-          <p className="page-subtitle">
-            Control geolocalizado Punto A ({office.name}) ↔ Punto B (Cliente)
-          </p>
-        </div>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={saveOfficeHere}>
-          <MapPin size={15} /> Fijar ubicación actual como Despacho (Punto A)
-        </button>
-      </div>
-
-      {geoError && <div className="alert alert-error">{geoError}</div>}
-
-      {bannerMessage && (
-        <div
-          className="alert"
-          style={{
-            background: '#ecfdf5',
-            border: '1px solid #a7f3d0',
-            color: '#065f46',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>{bannerMessage}</span>
-          <button type="button" className="btn btn-ghost" onClick={() => setBannerMessage(null)}>
-            ✕
+    <div className="field-routes-slate slate-full-page">
+      <div className="fr-container">
+        <div className="fr-header">
+          <div>
+            <h1 className="fr-title">Tiempo en campo abierto</h1>
+            <p className="fr-subtitle">
+              Control geolocalizado Punto A ({office.name}) ↔ Punto B (Cliente)
+            </p>
+          </div>
+          <button type="button" className="fr-btn-ghost" disabled={busy} onClick={saveOfficeHere}>
+            <MapPin size={15} /> Fijar ubicación actual como Despacho (Punto A)
           </button>
         </div>
-      )}
 
-      <div className="card" style={{ marginBottom: '1.2rem' }}>
-        {!activeRoute ? (
-          <div>
-            <h2>Iniciar salida del despacho</h2>
-            <p className="module-note">
-              Al salir del radio del despacho ({office.radiusMeters} m) se iniciará el traslado automáticamente, o puedes activarlo aquí:
-            </p>
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={leaveOffice}
-            >
-              <Navigation size={16} /> {busy ? 'Obteniendo ubicación…' : 'Salir del despacho'}
+        {geoError && <div className="fr-alert-error">{geoError}</div>}
+
+        {bannerMessage && (
+          <div className="fr-alert-success">
+            <span>{bannerMessage}</span>
+            <button type="button" className="fr-alert-close" onClick={() => setBannerMessage(null)}>
+              ✕
             </button>
           </div>
-        ) : (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-              <div>
-                <span className="pill warn">{PHASE_LABELS[activeRoute.status] ?? activeRoute.status}</span>
-                <h2 style={{ marginTop: '.5rem' }}>
-                  {activeRoute.destinationLabel || 'Cliente pendiente por asignar'}
-                </h2>
-              </div>
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                <div className="timer-display" style={{ margin: 0, fontSize: '1rem' }}>
-                  <Clock size={18} /> Ida: {formatClock(liveTravelSecs)}
-                </div>
-                <div className="timer-display" style={{ margin: 0, fontSize: '1rem' }}>
-                  <Clock size={18} /> En cliente: {formatClock(liveStaySecs)}
-                </div>
-                <div className="timer-display" style={{ margin: 0, fontSize: '1rem' }}>
-                  <Clock size={18} /> Regreso: {formatClock(liveReturnSecs)}
-                </div>
-              </div>
-            </div>
-
-            {distanceMeters !== null && activeRoute.destinationCoords && (
-              <p className="module-note" style={{ marginTop: '.5rem' }}>
-                <MapPin size={14} /> Distancia al punto del cliente:{' '}
-                <strong>{Math.round(distanceMeters)} m</strong> (radio:{' '}
-                {activeRoute.clientRadiusMeters} m)
-              </p>
-            )}
-
-            <form className="inline-form form-grid" style={{ marginTop: '1rem' }} onSubmit={handleAssign}>
-              <select
-                value={selectedClientId}
-                onChange={(e) => setSelectedClientId(e.target.value)}
-              >
-                <option value="">Selecciona un cliente…</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                placeholder="Nombre o referencia del establecimiento"
-                value={placeLabel}
-                onChange={(e) => setPlaceLabel(e.target.value)}
-              />
-              <input
-                type="number"
-                min={5}
-                max={500}
-                value={radiusMeters}
-                onChange={(e) => setRadiusMeters(Number(e.target.value))}
-                title="Radio de detección en metros"
-              />
-              <button
-                type="submit"
-                className="btn"
-                disabled={busy || (!selectedClientId && !placeLabel.trim())}
-              >
-                Fijar ubicación actual como destino y continuar
-              </button>
-            </form>
-
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '.85rem', marginTop: '.5rem' }}>
-              <input
-                type="checkbox"
-                checked={saveCoordsToClient}
-                onChange={(e) => setSaveCoordsToClient(e.target.checked)}
-              />
-              Guardar estas coordenadas en el cliente para futuras visitas
-            </label>
-
-            <div className="timer-actions" style={{ marginTop: '1rem' }}>
-              {activeRoute.status === 'EN_TRASLADO_CLIENTE' && (
-                <button type="button" className="btn btn-ghost" disabled={busy} onClick={markArrived}>
-                  Marcar llegada con cliente
-                </button>
-              )}
-              {activeRoute.status === 'EN_CLIENTE' && (
-                <button type="button" className="btn btn-ghost" disabled={busy} onClick={leaveClientToOffice}>
-                  Salir del lugar e iniciar regreso al despacho
-                </button>
-              )}
-              <button type="button" className="btn btn-danger" disabled={busy} onClick={finishRoute}>
-                <CheckCircle2 size={16} /> Finalizar salida de campo
-              </button>
-            </div>
-          </div>
         )}
-      </div>
 
-      <h2>{isReviewer ? 'Historial de campo abierto del equipo' : 'Mi historial en campo abierto'}</h2>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              {isReviewer && <th>Colaborador</th>}
-              <th>Lugar salida (A)</th>
-              <th>Lugar destino (B)</th>
-              <th>Estado</th>
-              <th className="num">Traslado</th>
-              <th className="num">En lugar</th>
-              <th>Salida lugar</th>
-              <th className="num">Regreso</th>
-              <th>Mapa</th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.length === 0 && (
-              <tr>
-                <td colSpan={isReviewer ? 10 : 9} className="muted">
-                  Aún no hay recorridos registrados.
-                </td>
-              </tr>
-            )}
-            {history.map((r: FieldRouteRecord) => (
-              <tr key={r.id}>
-                <td>{r.date || new Date(r.startedAt).toLocaleDateString('es-MX')}</td>
-                {isReviewer && <td>{r.userName}</td>}
-                <td>{r.originLabel || 'Despacho'}</td>
-                <td>{r.destinationLabel || '—'}</td>
-                <td>{PHASE_LABELS[r.status] ?? r.status}</td>
-                <td className="num">{formatClock(r.travelToClientSeconds || 0)}</td>
-                <td className="num">{formatClock(r.stayAtClientSeconds || 0)}</td>
-                <td>{formatTimeClock(r.leftClientAt)}</td>
-                <td className="num">{formatClock(r.returnToOfficeSeconds || 0)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => setSelectedMapRoute(r)}
-                  >
-                    <MapIcon size={14} /> Ver mapa
+        <div className={'fr-control-card' + (activeRoute ? ' is-active' : '')}>
+          {!activeRoute ? (
+            <div>
+              <h2 className="fr-card-heading">Iniciar salida del despacho</h2>
+              <p className="fr-card-note">
+                Al salir del radio del despacho ({office.radiusMeters} m) se iniciará el traslado automáticamente, o puedes activarlo aquí:
+              </p>
+              <button
+                type="button"
+                className="fr-btn-primary"
+                disabled={busy}
+                onClick={leaveOffice}
+              >
+                <Navigation size={16} /> {busy ? 'Obteniendo ubicación…' : 'Salir del despacho'}
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="fr-active-top">
+                <div>
+                  <span className="fr-phase-pill">
+                    <span className="fr-phase-dot" />
+                    {PHASE_LABELS[activeRoute.status] ?? activeRoute.status}
+                  </span>
+                  <h2 className="fr-dest-title">
+                    {activeRoute.destinationLabel || 'Cliente pendiente por asignar'}
+                  </h2>
+                </div>
+
+                <div className="fr-timers-row">
+                  <div className="fr-timer-box">
+                    <Clock size={16} />
+                    <span>Ida:</span>
+                    <span className="fr-timer-value">{formatClock(liveTravelSecs)}</span>
+                  </div>
+                  <div className="fr-timer-box">
+                    <Clock size={16} />
+                    <span>En cliente:</span>
+                    <span className="fr-timer-value">{formatClock(liveStaySecs)}</span>
+                  </div>
+                  <div className="fr-timer-box">
+                    <Clock size={16} />
+                    <span>Regreso:</span>
+                    <span className="fr-timer-value">{formatClock(liveReturnSecs)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {distanceMeters !== null && activeRoute.destinationCoords && (
+                <div className="fr-distance-badge">
+                  <MapPin size={14} />
+                  <span>
+                    Distancia al punto del cliente:{' '}
+                    <strong>{Math.round(distanceMeters)} m</strong> (radio:{' '}
+                    {activeRoute.clientRadiusMeters} m)
+                  </span>
+                </div>
+              )}
+
+              <form className="fr-assign-grid" onSubmit={handleAssign}>
+                <select
+                  className="fr-select"
+                  value={selectedClientId}
+                  onChange={(e) => setSelectedClientId(e.target.value)}
+                >
+                  <option value="">Selecciona un cliente…</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className="fr-input"
+                  placeholder="Nombre o referencia del establecimiento"
+                  value={placeLabel}
+                  onChange={(e) => setPlaceLabel(e.target.value)}
+                />
+                <input
+                  className="fr-input"
+                  type="number"
+                  min={5}
+                  max={500}
+                  value={radiusMeters}
+                  onChange={(e) => setRadiusMeters(Number(e.target.value))}
+                  title="Radio de detección en metros"
+                />
+                <button
+                  type="submit"
+                  className="fr-btn-primary"
+                  disabled={busy || (!selectedClientId && !placeLabel.trim())}
+                >
+                  Fijar ubicación actual como destino y continuar
+                </button>
+              </form>
+
+              <label className="fr-check-row">
+                <input
+                  type="checkbox"
+                  checked={saveCoordsToClient}
+                  onChange={(e) => setSaveCoordsToClient(e.target.checked)}
+                />
+                <span>Guardar estas coordenadas en el cliente para futuras visitas</span>
+              </label>
+
+              <div className="fr-route-actions">
+                {activeRoute.status === 'EN_TRASLADO_CLIENTE' && (
+                  <button type="button" className="fr-btn-ghost" disabled={busy} onClick={markArrived}>
+                    Marcar llegada con cliente
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                )}
+                {activeRoute.status === 'EN_CLIENTE' && (
+                  <button type="button" className="fr-btn-ghost" disabled={busy} onClick={leaveClientToOffice}>
+                    Salir del lugar e iniciar regreso al despacho
+                  </button>
+                )}
+                <button type="button" className="fr-btn-danger" disabled={busy} onClick={finishRoute}>
+                  <CheckCircle2 size={16} /> Finalizar salida de campo
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
-      <RouteMapModal route={selectedMapRoute} onClose={() => setSelectedMapRoute(null)} />
+        <div className="fr-section-head">
+          <h2 className="fr-section-title">
+            {isReviewer ? 'Historial de campo abierto del equipo' : 'Mi historial en campo abierto'}
+          </h2>
+          <span className="fr-count-badge">
+            {history.length} {history.length === 1 ? 'recorrido' : 'recorridos'}
+          </span>
+        </div>
+
+        <div className="fr-table-card">
+          <table className="fr-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                {isReviewer && <th>Colaborador</th>}
+                <th>Lugar salida (A)</th>
+                <th>Lugar destino (B)</th>
+                <th>Estado</th>
+                <th className="num">Traslado</th>
+                <th className="num">En lugar</th>
+                <th>Salida lugar</th>
+                <th className="num">Regreso</th>
+                <th>Mapa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.length === 0 && (
+                <tr>
+                  <td colSpan={isReviewer ? 10 : 9} className="fr-empty-row">
+                    Aún no hay recorridos registrados.
+                  </td>
+                </tr>
+              )}
+              {history.map((r: FieldRouteRecord) => (
+                <tr key={r.id}>
+                  <td data-label="Fecha">
+                    <span className="fr-date-cell">
+                      {r.date || new Date(r.startedAt).toLocaleDateString('es-MX')}
+                    </span>
+                  </td>
+                  {isReviewer && (
+                    <td data-label="Colaborador">
+                      <span className="fr-place-cell">{r.userName}</span>
+                    </td>
+                  )}
+                  <td data-label="Lugar salida (A)">
+                    <span className="fr-place-cell">{r.originLabel || 'Despacho'}</span>
+                  </td>
+                  <td data-label="Lugar destino (B)">
+                    <span className="fr-place-cell">{r.destinationLabel || '—'}</span>
+                  </td>
+                  <td data-label="Estado">
+                    <span className={'fr-status-badge' + (r.status === 'FINALIZADA' ? ' is-done' : '')}>
+                      {PHASE_LABELS[r.status] ?? r.status}
+                    </span>
+                  </td>
+                  <td className="num" data-label="Traslado">
+                    {formatClock(r.travelToClientSeconds || 0)}
+                  </td>
+                  <td className="num" data-label="En lugar">
+                    {formatClock(r.stayAtClientSeconds || 0)}
+                  </td>
+                  <td data-label="Salida lugar">
+                    <span className="fr-date-cell">{formatTimeClock(r.leftClientAt)}</span>
+                  </td>
+                  <td className="num" data-label="Regreso">
+                    {formatClock(r.returnToOfficeSeconds || 0)}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="fr-map-btn"
+                      onClick={() => setSelectedMapRoute(r)}
+                    >
+                      <MapIcon size={14} /> Ver mapa
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <RouteMapModal route={selectedMapRoute} onClose={() => setSelectedMapRoute(null)} />
+      </div>
     </div>
   );
 }
