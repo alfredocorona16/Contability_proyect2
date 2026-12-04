@@ -19,7 +19,6 @@ import { AppUser, Client, ClientRate, UserCost, Obligation, ObligationStatus, Pr
 import { activitySection, indexById, missingFields, obligationActivity, obligationStatus as OBLIGATION_STATUS, reportedTime, selectActivities, timeActivity } from './activityDetail'
 import ReportActivities from './ReportActivities'
 import ReportPrintout from './ReportPrintout'
-import './ReportsPage.css'
 
 type ReportType = 'CLIENT_HOURS' | 'EMPLOYEE_HOURS' | 'OBLIGATIONS' | 'PROFITABILITY'
 
@@ -246,274 +245,158 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="reports-page-slate slate-full-page">
+    <div className="module-page">
       <ReportPrintout report={blocked ? null : buildSummary(true)} records={records} issuer={profile?.name} logoRef={printLogo} />
+      <h1>Reportes</h1>
+      <p className="page-subtitle">Configura el reporte y expórtalo a PDF, CSV o Excel</p>
 
-      <div className="rep-container">
-        <div className="rep-header">
-          <div>
-            <h1 className="rep-title">Reportes</h1>
-            <p className="rep-subtitle">Configura el reporte y expórtalo a PDF, CSV o Excel</p>
+      <div className="report-layout">
+        <div className="card config-panel">
+          <h2>Configuración del reporte</h2>
+          <div className="detail-row">
+            <label htmlFor="report-type">Tipo de reporte</label>
+            <select id="report-type" value={type} onChange={(e) => setType(e.target.value as ReportType)}>
+              {Object.entries(TYPE_LABEL).filter(([k]) => k !== 'PROFITABILITY' || canProfit).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
           </div>
-          <span className="rep-period-badge">
-            {TYPE_LABEL[type]} · {monthLabel(period)}
-          </span>
+          <div className="detail-row">
+            <label htmlFor="report-period">Periodo</label>
+            <select id="report-period" value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {monthOptions().map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </div>
+          <div className="detail-row">
+            <label htmlFor="report-client">Cliente</label>
+            <select id="report-client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+              <option value="">Todos</option>
+              {Array.from(clientNames, ([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </div>
+          <div className="detail-row">
+            <label htmlFor="report-employee">Empleado</label>
+            <select id="report-employee" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
+              <option value="">Todos</option>
+              {Array.from(userNames, ([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </div>
+          {type === 'OBLIGATIONS' && (
+            <div className="detail-row">
+              <label htmlFor="report-obligation-status">Estado de obligación</label>
+              <select
+                id="report-obligation-status"
+                value={obligationStatusFilter}
+                onChange={(e) =>
+                  setObligationStatusFilter(
+                    e.target.value as ObligationStatus | ''
+                  )
+                }
+              >
+                <option value="">Todos</option>
+                {Object.entries(OBLIGATION_STATUS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {isHours && (
+            <label className="check-row">
+              <input type="checkbox" checked={withCharge} onChange={(e) => setWithCharge(e.target.checked)} />
+              Incluir cobro estimado
+            </label>
+          )}
+          <button className="btn" style={{ width: '100%' }} disabled={blocked} onClick={handlePrint}>Generar PDF</button>
+          <div style={{ display: 'flex', gap: '.5rem', marginTop: '.5rem' }}>
+            <button className="btn btn-ghost" style={{ flex: 1 }} disabled={blocked || exporting} onClick={() => handleExport('csv')}>Descargar CSV</button>
+            <button className="btn btn-ghost" style={{ flex: 1 }} disabled={blocked || exporting} onClick={() => handleExport('xlsx')}>Descargar Excel</button>
+          </div>
+          {exportError && <p role="alert" className="overdue footnote">{exportError}</p>}
+          {loadFailed ? <p role="alert">No se pudieron cargar los datos del reporte. <button type="button" onClick={() => setRetry(n => n + 1)}>Reintentar</button></p>
+            : loading ? <p role="status">Cargando los datos del reporte…</p>
+            : <>
+              {incomplete > 0 && <p role="status">Registros por completar: {incomplete}. Abre «Completar detalle» antes de exportar.</p>}
+              {undated.length > 0 && <p role="status">Hay {undated.length} registro(s) sin fecha. Indica la fecha para ubicarlos en su periodo.</p>}
+              {!records.length && !undated.length && <p className="footnote">No hay registros para exportar con estos filtros.</p>}
+            </>}
+          <p className="footnote">Se abre el cuadro de impresión del navegador: elige «Guardar como PDF».</p>
         </div>
 
-        <div className="rep-layout report-layout">
-          <div className="rep-card rep-config-sticky config-panel">
-            <h2 className="rep-card-title">Configuración del reporte</h2>
+        <div className="card">
+          <h2>Resumen y actividades</h2>
+          <div className="report-preview">
+            <h3>{TYPE_LABEL[type]}</h3>
+            <p className="report-meta">
+              {monthLabel(period)} · {clientId ? clientName(clientId) : 'Todos los clientes'} · {employeeId ? userName(employeeId) : 'Todos los empleados'}
+              <br />Generado el {new Date().toLocaleDateString('es-MX')}
+            </p>
 
-            <div className="rep-field">
-              <label className="rep-label" htmlFor="report-type">Tipo de reporte</label>
-              <select
-                id="report-type"
-                className="rep-select"
-                value={type}
-                onChange={(e) => setType(e.target.value as ReportType)}
-              >
-                {Object.entries(TYPE_LABEL)
-                  .filter(([k]) => k !== 'PROFITABILITY' || canProfit)
-                  .map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </div>
-
-            <div className="rep-field">
-              <label className="rep-label" htmlFor="report-period">Periodo</label>
-              <select
-                id="report-period"
-                className="rep-select"
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-              >
-                {monthOptions().map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </div>
-
-            <div className="rep-field">
-              <label className="rep-label" htmlFor="report-client">Cliente</label>
-              <select
-                id="report-client"
-                className="rep-select"
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-              >
-                <option value="">Todos</option>
-                {Array.from(clientNames, ([id, name]) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </div>
-
-            <div className="rep-field">
-              <label className="rep-label" htmlFor="report-employee">Empleado</label>
-              <select
-                id="report-employee"
-                className="rep-select"
-                value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
-              >
-                <option value="">Todos</option>
-                {Array.from(userNames, ([id, name]) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </div>
-
-            {type === 'OBLIGATIONS' && (
-              <div className="rep-field">
-                <label className="rep-label" htmlFor="report-obligation-status">Estado de obligación</label>
-                <select
-                  id="report-obligation-status"
-                  className="rep-select"
-                  value={obligationStatusFilter}
-                  onChange={(e) =>
-                    setObligationStatusFilter(
-                      e.target.value as ObligationStatus | ''
-                    )
-                  }
-                >
-                  <option value="">Todos</option>
-                  {Object.entries(OBLIGATION_STATUS).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {isHours && (
-              <label className="rep-check-row">
-                <input type="checkbox" checked={withCharge} onChange={(e) => setWithCharge(e.target.checked)} />
-                <span>Incluir cobro estimado</span>
-              </label>
-            )}
-
-            <button
-              type="button"
-              className="rep-btn-primary"
-              disabled={blocked}
-              onClick={handlePrint}
-            >
-              Generar PDF
-            </button>
-
-            <div className="rep-export-row">
-              <button
-                type="button"
-                className="rep-btn-ghost"
-                disabled={blocked || exporting}
-                onClick={() => handleExport('csv')}
-              >
-                Descargar CSV
-              </button>
-              <button
-                type="button"
-                className="rep-btn-ghost"
-                disabled={blocked || exporting}
-                onClick={() => handleExport('xlsx')}
-              >
-                Descargar Excel
-              </button>
-            </div>
-
-            {exportError && <p role="alert" className="rep-status-error">{exportError}</p>}
-
-            {loadFailed ? (
-              <p role="alert" className="rep-status-error">
-                No se pudieron cargar los datos del reporte.
-                <button type="button" onClick={() => setRetry(n => n + 1)}>Reintentar</button>
-              </p>
-            ) : loading ? (
-              <p role="status" className="rep-status-info">Cargando los datos del reporte…</p>
-            ) : (
+            {loading || loadFailed || (isProfit && !canProfit) ? null : isProfit ? (
+              profitability && <ProfitabilityView report={profitability} clientName={clientName} userName={userName} />
+            ) : isHours ? (
               <>
-                {incomplete > 0 && (
-                  <p role="status" className="rep-status-warn">
-                    Registros por completar: {incomplete}. Abre «Completar detalle» antes de exportar.
+                {rows.length === 0 && <p className="module-note">Sin registros para estos filtros.</p>}
+                {rows.map((r) => (
+                  <div className="bar-row" key={r.key} style={{ gridTemplateColumns: withCharge ? '110px 1fr 56px 80px' : '110px 1fr 56px' }}>
+                    <span className="bar-label">{r.name}</span>
+                    <div className="bar-track"><div className="bar-fill" style={{ width: `${(r.seconds / maxSeconds) * 100}%` }} /></div>
+                    <span className="bar-value">{formatClock(r.seconds)}</span>
+                    {withCharge && <span className="bar-value">{formatMoney(r.charge)}</span>}
+                  </div>
+                ))}
+                <div className="report-total">
+                  <span>Total</span>
+                  <span>{formatClock(totalSeconds)}{withCharge && ` · ${formatMoney(totalCharge)}`}</span>
+                </div>
+                {rows.map(row => (
+                  <section key={row.key}>
+                    <h4>{row.name} · {formatClock(row.seconds)}</h4>
+                    <ul>{Array.from(row.detail, ([id, sub]) => (
+                      <li key={id}>{type === 'CLIENT_HOURS' ? userName(id) : clientName(id)} · {formatClock(sub.seconds)}
+                        <ul>{Array.from(sub.children, ([pid, project]) => (
+                          <li key={pid}>{projects.find(p => p.id === pid)?.name || (pid ? 'Proyecto ' + pid : 'Sin proyecto')} · {formatClock(project.seconds)}
+                            <ul>{Array.from(project.children, ([tid, task]) => (
+                              <li key={tid}>{tasks.find(t => t.id === tid)?.title || (tid ? 'Tarea ' + tid : 'Sin tarea')} · {formatClock(task.seconds)}
+                                <ul>{Array.from(task.children, ([activity, item]) => (
+                                  <li key={activity}>{activity || 'Sin descripción'} · {formatClock(item.seconds)}</li>
+                                ))}</ul>
+                              </li>
+                            ))}</ul>
+                          </li>
+                        ))}</ul>
+                      </li>
+                    ))}</ul>
+                  </section>
+                ))}
+                {withCharge && (
+                  <p className="footnote">
+                    Cobro estimado con la tarifa vigente de cada cliente en la fecha trabajada.
+                    {unpriced > 0 && ` ${formatClock(unpriced)} corresponden a clientes o fechas sin tarifa definida y no se incluyen en el cobro.`}
                   </p>
-                )}
-                {undated.length > 0 && (
-                  <p role="status" className="rep-status-warn">
-                    Hay {undated.length} registro(s) sin fecha. Indica la fecha para ubicarlos en su periodo.
-                  </p>
-                )}
-                {!records.length && !undated.length && (
-                  <p className="rep-footnote">No hay registros para exportar con estos filtros.</p>
                 )}
               </>
+            ) : (
+              <>
+                <p className="report-meta">
+                  Total: {obligationRows.length}
+                  {' · '}Pendientes: {statusCounts.PENDING}
+                  {' · '}En progreso: {statusCounts.IN_PROGRESS}
+                  {' · '}Cumplidas: {statusCounts.DONE}
+                  {' · '}Vencidas: {statusCounts.OVERDUE}
+                </p>
+                <table className="report-table">
+                <thead><tr><th>Obligación</th><th>Cliente</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th></tr></thead>
+                <tbody>
+                  {obligationRows.length === 0 && <tr><td colSpan={5} className="muted">Sin obligaciones en este periodo.</td></tr>}
+                  {obligationRows.map((o) => (
+                    <tr key={o.id}>
+                      <td>{o.name}</td><td>{clientName(o.clientId)}</td><td>{userName(o.assignedUserId)}</td><td>{o.dueDate}</td><td>{OBLIGATION_STATUS[o.status]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                </table>
+              </>
             )}
-
-            <p className="rep-footnote">
-              Se abre el cuadro de impresión del navegador: elige «Guardar como PDF».
-            </p>
-          </div>
-
-          <div className="rep-card">
-            <h2 className="rep-card-title">Resumen y actividades</h2>
-            <div className="rep-preview report-preview">
-              <h3 className="rep-preview-title">{TYPE_LABEL[type]}</h3>
-              <p className="rep-preview-meta">
-                {monthLabel(period)} · {clientId ? clientName(clientId) : 'Todos los clientes'} · {employeeId ? userName(employeeId) : 'Todos los empleados'}
-                <br />Generado el {new Date().toLocaleDateString('es-MX')}
-              </p>
-
-              {loading || loadFailed || (isProfit && !canProfit) ? null : isProfit ? (
-                profitability && <ProfitabilityView report={profitability} clientName={clientName} userName={userName} />
-              ) : isHours ? (
-                <>
-                  {rows.length === 0 && <p className="muted">Sin registros para estos filtros.</p>}
-                  {rows.map((r) => (
-                    <div
-                      className="bar-row"
-                      key={r.key}
-                      style={{ gridTemplateColumns: withCharge ? '130px 1fr 68px 85px' : '130px 1fr 68px' }}
-                    >
-                      <span className="bar-label" title={r.name}>{r.name}</span>
-                      <div className="bar-track">
-                        <div className="bar-fill" style={{ width: `${(r.seconds / maxSeconds) * 100}%` }} />
-                      </div>
-                      <span className="bar-value">{formatClock(r.seconds)}</span>
-                      {withCharge && <span className="bar-value">{formatMoney(r.charge)}</span>}
-                    </div>
-                  ))}
-                  <div className="report-total">
-                    <span>Total</span>
-                    <span>{formatClock(totalSeconds)}{withCharge && ` · ${formatMoney(totalCharge)}`}</span>
-                  </div>
-                  {rows.map(row => (
-                    <section key={row.key} className="rep-breakdown-section">
-                      <h4>{row.name} · {formatClock(row.seconds)}</h4>
-                      <ul>{Array.from(row.detail, ([id, sub]) => (
-                        <li key={id}>{type === 'CLIENT_HOURS' ? userName(id) : clientName(id)} · {formatClock(sub.seconds)}
-                          <ul>{Array.from(sub.children, ([pid, project]) => (
-                            <li key={pid}>{projects.find(p => p.id === pid)?.name || (pid ? 'Proyecto ' + pid : 'Sin proyecto')} · {formatClock(project.seconds)}
-                              <ul>{Array.from(project.children, ([tid, task]) => (
-                                <li key={tid}>{tasks.find(t => t.id === tid)?.title || (tid ? 'Tarea ' + tid : 'Sin tarea')} · {formatClock(task.seconds)}
-                                  <ul>{Array.from(task.children, ([activity, item]) => (
-                                    <li key={activity}>{activity || 'Sin descripción'} · {formatClock(item.seconds)}</li>
-                                  ))}</ul>
-                                </li>
-                              ))}</ul>
-                            </li>
-                          ))}</ul>
-                        </li>
-                      ))}</ul>
-                    </section>
-                  ))}
-                  {withCharge && (
-                    <p className="rep-footnote">
-                      Cobro estimado con la tarifa vigente de cada cliente en la fecha trabajada.
-                      {unpriced > 0 && ` ${formatClock(unpriced)} corresponden a clientes o fechas sin tarifa definida y no se incluyen en el cobro.`}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <p className="rep-preview-meta">
-                    Total: {obligationRows.length}
-                    {' · '}Pendientes: {statusCounts.PENDING}
-                    {' · '}En progreso: {statusCounts.IN_PROGRESS}
-                    {' · '}Cumplidas: {statusCounts.DONE}
-                    {' · '}Vencidas: {statusCounts.OVERDUE}
-                  </p>
-                  <div className="rep-table-scroll">
-                    <table className="report-table">
-                      <thead>
-                        <tr>
-                          <th>Obligación</th>
-                          <th>Cliente</th>
-                          <th>Responsable</th>
-                          <th>Fecha límite</th>
-                          <th>Estado</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {obligationRows.length === 0 && (
-                          <tr>
-                            <td colSpan={5} className="muted">Sin obligaciones en este periodo.</td>
-                          </tr>
-                        )}
-                        {obligationRows.map((o) => (
-                          <tr key={o.id}>
-                            <td>{o.name}</td>
-                            <td>{clientName(o.clientId)}</td>
-                            <td>{userName(o.assignedUserId)}</td>
-                            <td>{o.dueDate}</td>
-                            <td>{OBLIGATION_STATUS[o.status]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              {!loadFailed && !loading && (
-                <ReportActivities
-                  key={type + period + clientId + employeeId + obligationStatusFilter}
-                  records={[...undated, ...records]}
-                  clients={directory.clients}
-                  users={directory.users}
-                  canEditClient={can(profile?.role, 'clients.edit')}
-                />
-              )}
-            </div>
+            {!loadFailed && !loading && <ReportActivities key={type + period + clientId + employeeId + obligationStatusFilter}
+              records={[...undated, ...records]} clients={directory.clients} users={directory.users} canEditClient={can(profile?.role, 'clients.edit')} />}
           </div>
         </div>
       </div>

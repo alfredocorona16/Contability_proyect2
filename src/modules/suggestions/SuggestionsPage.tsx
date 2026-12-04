@@ -14,7 +14,6 @@ import { projectsService } from '../projects/projectsService'
 import { tasksService } from '../tasks/tasksService'
 import { useAuth, homeRouteForRole } from '../../hooks/useAuth'
 import { Activity, Client, Project, SuggestionStatus, Task, TimeSuggestion, TrackedApp } from '../../models'
-import './SuggestionsPage.css'
 
 const STATUS_LABEL: Record<SuggestionStatus, string> = { PENDING: 'Pendiente', APPROVED: 'Aprobada', DISCARDED: 'Rechazada' }
 const STATUS_PILL: Record<SuggestionStatus, string> = { PENDING: 'warn', APPROVED: 'ok', DISCARDED: 'off' }
@@ -59,62 +58,40 @@ export default function SuggestionsPage() {
   const sumSeconds = (st: SuggestionStatus) => byStatus(st).reduce((n, s) => n + s.duration, 0)
 
   return (
-    <div className="suggestions-page-slate slate-full-page">
-      <div className="sg-container">
-        <div className="sg-header">
-          <div>
-            <h1 className="sg-title">Sugerencias de horas</h1>
-            <p className="sg-subtitle">Bloques de trabajo armados con lo que capturó la extensión · solo tú ves las tuyas</p>
-          </div>
+    <div className="module-page">
+      <h1>Sugerencias de horas</h1>
+      <p className="page-subtitle">Bloques de trabajo armados con lo que capturó la extensión · solo tú ves las tuyas</p>
+
+      {notice && (
+        <div className="alert alert-success">
+          {notice.text} {notice.to && <Link to={notice.to}>{notice.label}</Link>}
         </div>
+      )}
 
-        {notice && (
-          <div className="sg-alert-success">
-            <span>{notice.text}</span>
-            {notice.to && <Link to={notice.to}>{notice.label}</Link>}
-          </div>
-        )}
-
-        <div className="sg-stats-grid">
-          <div className="sg-stat-card">
-            <span className="sg-stat-label">Pendientes de revisar</span>
-            <span className="sg-stat-value">{byStatus('PENDING').length}</span>
-            <span className="sg-stat-sub">{fmtDur(sumSeconds('PENDING'))}</span>
-          </div>
-          <div className="sg-stat-card is-approved">
-            <span className="sg-stat-label">Aprobadas</span>
-            <span className="sg-stat-value">{byStatus('APPROVED').length}</span>
-            <span className="sg-stat-sub">{fmtDur(sumSeconds('APPROVED'))} registradas</span>
-          </div>
-        </div>
-
-        <div className="sg-tabs">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={'sg-tab' + (tab === t ? ' active' : '')}
-              onClick={() => { setTab(t); setNotice(null) }}
-            >
-              {TAB_LABEL[t]} ({byStatus(t).length})
-            </button>
-          ))}
-        </div>
-
-        {loading ? (
-          <p className="sg-loading">Cargando…</p>
-        ) : visible.length === 0 ? (
-          <div className="sg-empty-card">
-            {tab === 'PENDING'
-              ? <>Aún no tienes sugerencias pendientes. Ve al <Link to={`${base}/activities`}>Historial de actividades</Link> y usa «Sugerir horas del día» o selecciona actividades.</>
-              : tab === 'APPROVED' ? 'Todavía no has aprobado ninguna sugerencia.' : 'No has rechazado ninguna sugerencia.'}
-          </div>
-        ) : (
-          <div className="sg-stack">
-            {visible.map((s) => <SuggestionCard key={s.id} s={s} lists={lists} base={base} onNotice={setNotice} />)}
-          </div>
-        )}
+      <div className="stats-grid">
+        <div className="stat-card"><span className="stat-label">Pendientes de revisar</span><span className="stat-value">{byStatus('PENDING').length}</span><span className="stat-sub">{fmtDur(sumSeconds('PENDING'))}</span></div>
+        <div className="stat-card"><span className="stat-label">Aprobadas</span><span className="stat-value">{byStatus('APPROVED').length}</span><span className="stat-sub">{fmtDur(sumSeconds('APPROVED'))} registradas</span></div>
       </div>
+
+      <div className="tabs">
+        {TABS.map((t) => (
+          <button key={t} className={'tab' + (tab === t ? ' active' : '')} onClick={() => { setTab(t); setNotice(null) }}>
+            {TAB_LABEL[t]} ({byStatus(t).length})
+          </button>
+        ))}
+      </div>
+
+      {loading ? <p>Cargando…</p> : visible.length === 0 ? (
+        <div className="empty-state">
+          {tab === 'PENDING'
+            ? <>Aún no tienes sugerencias pendientes. Ve al <Link to={`${base}/activities`}>Historial de actividades</Link> y usa «Sugerir horas del día» o selecciona actividades.</>
+            : tab === 'APPROVED' ? 'Todavía no has aprobado ninguna sugerencia.' : 'No has rechazado ninguna sugerencia.'}
+        </div>
+      ) : (
+        <div className="stack">
+          {visible.map((s) => <SuggestionCard key={s.id} s={s} lists={lists} base={base} onNotice={setNotice} />)}
+        </div>
+      )}
     </div>
   )
 }
@@ -182,114 +159,96 @@ function SuggestionCard({ s, lists, base, onNotice }: { s: TimeSuggestion; lists
   }
 
   return (
-    <div className="sg-card">
-      <div className="sg-card-head">
+    <div className="card suggestion-card">
+      <div className="suggestion-head">
         <div>
-          <strong className="sg-date-title">
-            {new Date(s.startTime).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </strong>
-          <span className="sg-time-range">· {fmtTime(s.startTime)} – {fmtTime(s.endTime)}</span>
+          <strong>{new Date(s.startTime).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
+          <span className="muted"> · {fmtTime(s.startTime)} – {fmtTime(s.endTime)}</span>
         </div>
-        <div className="sg-duration-badge">{fmtDur(s.duration)}</div>
+        <div className="suggestion-total">{fmtDur(s.duration)}</div>
       </div>
-
-      <div className="sg-chips-row">
-        <span className={'sg-status-pill ' + STATUS_PILL[s.status]}>{STATUS_LABEL[s.status]}</span>
-        {names.map((n) => <span key={n} className="sg-app-chip">{n}</span>)}
+      <div className="chips-row" style={{ margin: '.5rem 0' }}>
+        <span className={'pill ' + STATUS_PILL[s.status]}>{STATUS_LABEL[s.status]}</span>
+        {names.map((n) => <span key={n} className="chip-btn" style={{ cursor: 'default' }}>{n}</span>)}
       </div>
 
       {mode === 'edit' ? (
-        <div className="sg-edit-box">
-          <div className="sg-picker-wrap">
+        <div className="suggestion-edit">
+          <div className="inline-form form-grid" style={{ border: 'none', padding: 0, marginBottom: '.6rem' }}>
             <ActivityPicker clients={lists.clients} projects={lists.projects} tasks={lists.tasks} value={pick} onChange={setPick} />
           </div>
-          <label className="sg-field">
-            <span>Descripción</span>
-            <input className="sg-input" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <label className="form-field"><span>Descripción</span>
+            <input value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
-          <div className="sg-edit-grid-3">
-            <label className="sg-field">
-              <span>Fecha</span>
-              <input className="sg-input" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
+          <div className="form-grid" style={{ marginTop: '.6rem' }}>
+            <label className="form-field"><span>Fecha</span>
+              <input type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
             </label>
-            <label className="sg-field">
-              <span>Horas</span>
-              <input className="sg-input" type="number" min={0} max={24} value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="Horas" />
+            <label className="form-field"><span>Horas</span>
+              <input type="number" min={0} max={24} value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="Horas" />
             </label>
-            <label className="sg-field">
-              <span>Minutos</span>
-              <input className="sg-input" type="number" min={0} max={59} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Minutos" />
+            <label className="form-field"><span>Minutos</span>
+              <input type="number" min={0} max={59} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Minutos" />
             </label>
           </div>
-          {error && <div className="sg-alert-error">{error}</div>}
-          <div className="sg-actions">
-            <button type="button" className="sg-btn-primary" disabled={busy} onClick={save}>Guardar cambios</button>
-            <button type="button" className="sg-btn-ghost" disabled={busy} onClick={() => setMode('view')}>Cancelar</button>
+          {error && <div className="alert alert-error" style={{ marginTop: '.7rem' }}>{error}</div>}
+          <div className="suggestion-actions">
+            <button className="btn btn-sm" disabled={busy} onClick={save}>Guardar cambios</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setMode('view')}>Cancelar</button>
           </div>
         </div>
       ) : (
         <>
-          <p className="sg-meta-line">
+          <p className="module-note" style={{ margin: '.2rem 0' }}>
             Cliente: <strong>{client?.name ?? 'por asignar'}</strong>
             {project && <> · Proyecto: <strong>{project.name}</strong></>}
             {task && <> · Tarea: <strong>{task.title}</strong></>}
             {' '}· {s.activityIds.length} actividad(es)
           </p>
-          {s.description && <p className="sg-description">{s.description}</p>}
-          {s.status === 'DISCARDED' && <p className="sg-reject-note">Motivo del rechazo: <em>{s.rejectReason}</em></p>}
-          {s.status === 'APPROVED' && <p className="sg-meta-line">Ya forma parte de tu <Link to={`${base}/time-tracker`}>registro de tiempos</Link>.</p>}
+          {s.description && <p style={{ margin: '.2rem 0', fontSize: '.9rem' }}>{s.description}</p>}
+          {s.status === 'DISCARDED' && <p className="module-note" style={{ margin: '.2rem 0' }}>Motivo del rechazo: <em>{s.rejectReason}</em></p>}
+          {s.status === 'APPROVED' && <p className="module-note" style={{ margin: '.2rem 0' }}>Ya forma parte de tu <Link to={`${base}/time-tracker`}>registro de tiempos</Link>.</p>}
         </>
       )}
 
       {mode === 'reject' && (
-        <div className="sg-edit-box">
-          <label className="sg-field">
-            <span>Motivo del rechazo</span>
-            <input className="sg-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej. fue trabajo personal" />
+        <div className="suggestion-edit" style={{ marginTop: '.6rem' }}>
+          <label className="form-field"><span>Motivo del rechazo</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej. fue trabajo personal" />
           </label>
-          {error && <div className="sg-alert-error">{error}</div>}
-          <div className="sg-actions">
-            <button type="button" className="sg-btn-danger" disabled={busy} onClick={reject}>Rechazar sugerencia</button>
-            <button type="button" className="sg-btn-ghost" disabled={busy} onClick={() => { setMode('view'); setError(null) }}>Cancelar</button>
+          {error && <div className="alert alert-error" style={{ marginTop: '.7rem' }}>{error}</div>}
+          <div className="suggestion-actions">
+            <button className="btn btn-danger btn-sm" disabled={busy} onClick={reject}>Rechazar sugerencia</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setMode('view'); setError(null) }}>Cancelar</button>
           </div>
         </div>
       )}
 
-      <details className="sg-details">
+      <details>
         <summary>Ver actividades</summary>
-        <div className="sg-details-table-wrap">
-          <table className="sg-details-table">
-            <tbody>
-              {acts.map((a) => (
-                <tr key={a.id}>
-                  <td className="time-col">{fmtTime(a.startTime)}</td>
-                  <td className="app-col">{appNameOf(a.domain, lists.apps)}</td>
-                  <td>{a.title}</td>
-                  <td className="num">{fmtDur(a.duration)}</td>
-                </tr>
-              ))}
-              {acts.length < s.activityIds.length && (
-                <tr>
-                  <td colSpan={4} style={{ color: '#94A3B8' }}>
-                    Hay actividades de esta sugerencia que ya no existen.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <table className="report-table" style={{ marginTop: '.5rem' }}>
+          <tbody>
+            {acts.map((a) => (
+              <tr key={a.id}>
+                <td>{fmtTime(a.startTime)}</td>
+                <td>{appNameOf(a.domain, lists.apps)}</td>
+                <td>{a.title}</td>
+                <td className="num">{fmtDur(a.duration)}</td>
+              </tr>
+            ))}
+            {acts.length < s.activityIds.length && <tr><td colSpan={4} className="muted">Hay actividades de esta sugerencia que ya no existen.</td></tr>}
+          </tbody>
+        </table>
       </details>
 
       {pending && mode === 'view' && (
         <>
-          {error && <div className="sg-alert-error">{error}</div>}
-          <div className="sg-actions">
-            <button type="button" className="sg-btn-primary" disabled={busy} onClick={approve}>Aprobar</button>
-            <button type="button" className="sg-btn-ghost" disabled={busy} onClick={openEdit}>Editar</button>
-            <button type="button" className="sg-btn-ghost" disabled={busy} onClick={() => { setError(null); setMode('reject') }}>Rechazar</button>
-            <button type="button" className="sg-btn-ghost is-danger" disabled={busy} onClick={remove} title="Deshace la sugerencia y libera sus actividades">
-              Eliminar sugerencia
-            </button>
+          {error && <div className="alert alert-error" style={{ marginTop: '.7rem' }}>{error}</div>}
+          <div className="suggestion-actions">
+            <button className="btn btn-sm" disabled={busy} onClick={approve}>Aprobar</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={openEdit}>Editar</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setError(null); setMode('reject') }}>Rechazar</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={remove} title="Deshace la sugerencia y libera sus actividades">Eliminar sugerencia</button>
           </div>
         </>
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Search } from 'lucide-react'
+import { AlertCircle, CalendarDays, CheckCircle2, Clock3 } from 'lucide-react'
 import { tasksService } from './tasksService'
 import { projectsService } from '../projects/projectsService'
 import { clientsService } from '../clients/clientsService'
@@ -9,7 +9,7 @@ import { useAuth, homeRouteForRole } from '../../hooks/useAuth'
 import { Task, TaskStatus, Project, Client } from '../../models'
 import { STATUS_LABEL, PRIORITY_LABEL, isOverdue } from './TasksPage'
 import { buildStatusPatch } from './statusHistory'
-import './KanbanPage.css'
+import './tasksPage.css'
 
 const COLUMNS: TaskStatus[] = ['PENDING', 'IN_PROGRESS', 'COMPLETED']
 
@@ -23,7 +23,6 @@ export default function KanbanPage({ onlyMine = false }: { onlyMine?: boolean })
   const [search, setSearch] = useState('')
   const [assignee, setAssignee] = useState('')
   const [draggedId, setDraggedId] = useState<string | null>(null)
-  const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -88,184 +87,161 @@ export default function KanbanPage({ onlyMine = false }: { onlyMine?: boolean })
   }
 
   return (
-    <div className="kanban-page-slate slate-full-page">
-      <div className="kb-container">
-        <div className="kb-header">
-          <div>
-            <h1 className="kb-title">Tablero Kanban</h1>
-            <p className="kb-subtitle">
-              Organiza y consulta el avance de las tareas del despacho.
-            </p>
-          </div>
-          <span className="kb-count-badge">
-            {visible.length} {visible.length === 1 ? 'tarea visible' : 'tareas visibles'}
-          </span>
+    <div className="module-page tasks-enhanced">
+      <div className="tasks-heading">
+        <div>
+          <h1>Tablero Kanban</h1>
+          <p className="page-subtitle">
+            Organiza y consulta el avance de las tareas del despacho.
+          </p>
         </div>
-
-        <div className="kb-toolbar-card">
-          <div className="kb-search-wrapper">
-            <Search className="kb-search-icon" size={16} />
-            <input
-              className="kb-input kb-search-input"
-              aria-label="Buscar tareas"
-              placeholder="Buscar tarea…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
-
-          {!onlyMine && (
-            <select
-              className="kb-select"
-              aria-label="Filtrar por responsable"
-              value={assignee}
-              onChange={e => setAssignee(e.target.value)}
-            >
-              <option value="">Responsable: Todos</option>
-              {users.map(u => (
-                <option key={u.id} value={u.id}>{u.name}</option>
-              ))}
-            </select>
-          )}
-
-          <Link className="kb-btn-primary" to={`${base}/tasks?new=1`}>
-            + Nueva tarea
-          </Link>
-        </div>
-
-        {error && (
-          <div className="kb-alert-error" role="alert">
-            <span>{error}</span>
-            <button
-              type="button"
-              className="kb-alert-close"
-              onClick={() => setError('')}
-            >
-              Cerrar
-            </button>
-          </div>
-        )}
-
-        {loading ? (
-          <p className="kb-loading">Cargando tareas…</p>
-        ) : (
-          <div className="kb-board">
-            {COLUMNS.map(column => {
-              const columnTasks = visible.filter(t => t.status === column)
-
-              return (
-                <div
-                  className={'kb-col' + (dragOverCol === column ? ' is-drag-over' : '')}
-                  key={column}
-                  onDragOver={e => {
-                    e.preventDefault()
-                    if (dragOverCol !== column) setDragOverCol(column)
-                  }}
-                  onDragLeave={() => {
-                    if (dragOverCol === column) setDragOverCol(null)
-                  }}
-                  onDrop={e => {
-                    e.preventDefault()
-                    setDragOverCol(null)
-                    if (draggedId) void moveTask(draggedId, column)
-                    setDraggedId(null)
-                  }}
-                >
-                  <div className="kb-col-header">
-                    <div className="kb-col-title-group">
-                      <span className={`kb-col-dot col-${column.toLowerCase()}`} />
-                      <h3 className="kb-col-title">{STATUS_LABEL[column]}</h3>
-                    </div>
-                    <span className="kb-col-count">{columnTasks.length}</span>
-                  </div>
-
-                  <div className="kb-col-list">
-                    {columnTasks.map(task => {
-                      const overdue = isOverdue(task)
-                      const completed = task.status === 'COMPLETED'
-
-                      return (
-                        <div
-                          key={task.id}
-                          className={'kb-card-wrap' + (draggedId === task.id ? ' is-dragging' : '')}
-                          draggable={!busy}
-                          onDragStart={e => {
-                            e.dataTransfer.effectAllowed = 'move'
-                            setDraggedId(task.id)
-                          }}
-                          onDragEnd={() => {
-                            setDraggedId(null)
-                            setDragOverCol(null)
-                          }}
-                          style={{ cursor: busy ? 'wait' : 'grab' }}
-                        >
-                          <Link
-                            className="kb-task-card"
-                            to={`${base}/tasks/${task.id}`}
-                          >
-                            <div className="kb-task-head">
-                              <span className="kb-task-title">{task.title}</span>
-                              <span
-                                className={`kb-priority-pill priority-${(task.priority ?? 'MEDIUM').toLowerCase()}`}
-                              >
-                                {PRIORITY_LABEL[task.priority ?? 'MEDIUM']}
-                              </span>
-                            </div>
-
-                            <div className="kb-task-meta">
-                              <span className="kb-meta-project">
-                                {clientName(task.projectId)} · {projectOf(task.projectId)?.name ?? '—'}
-                              </span>
-                              <span>{userName(task.assignedUserId)}</span>
-                              <span className={'kb-meta-row' + (overdue ? ' is-overdue' : '')}>
-                                <CalendarDays size={13} />
-                                Vence {task.dueDate || '—'}
-                              </span>
-                              {(task.subtasks ?? []).length > 0 && (
-                                <span>
-                                  Subtareas {(task.subtasks ?? []).filter(s => s.done).length}/
-                                  {(task.subtasks ?? []).length}
-                                </span>
-                              )}
-                            </div>
-
-                            <div
-                              className={`kb-deadline-badge is-${
-                                completed ? 'completed' : overdue ? 'overdue' : 'safe'
-                              }`}
-                            >
-                              {completed ? (
-                                <CheckCircle2 size={14} />
-                              ) : overdue ? (
-                                <AlertCircle size={14} />
-                              ) : (
-                                <Clock3 size={14} />
-                              )}
-                              <span>
-                                {completed
-                                  ? 'Completada'
-                                  : overdue
-                                    ? 'Vencida'
-                                    : `Vence ${task.dueDate || 'sin fecha'}`}
-                              </span>
-                            </div>
-                          </Link>
-                        </div>
-                      )
-                    })}
-
-                    {columnTasks.length === 0 && (
-                      <p className="kb-col-empty">
-                        Sin tareas
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
       </div>
+
+      <div className="toolbar">
+        <input
+          aria-label="Buscar tareas"
+          placeholder="Buscar tarea…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+
+        {!onlyMine && (
+          <select
+            aria-label="Filtrar por responsable"
+            value={assignee}
+            onChange={e => setAssignee(e.target.value)}
+          >
+            <option value="">Responsable: Todos</option>
+            {users.map(u => (
+              <option key={u.id} value={u.id}>{u.name}</option>
+            ))}
+          </select>
+        )}
+
+        <Link className="btn push-right" to={`${base}/tasks?new=1`}>
+          + Nueva tarea
+        </Link>
+      </div>
+
+      {error && (
+        <div className="task-feedback" role="alert">
+          {error}
+          <button
+            type="button"
+            onClick={() => setError('')}
+            style={{ marginLeft: 12 }}
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <p>Cargando tareas…</p>
+      ) : (
+        <div className="board">
+          {COLUMNS.map(column => {
+            const columnTasks = visible.filter(t => t.status === column)
+
+            return (
+              <div
+                className="board-col"
+                key={column}
+                onDragOver={e => e.preventDefault()}
+                onDrop={e => {
+                  e.preventDefault()
+                  if (draggedId) void moveTask(draggedId, column)
+                  setDraggedId(null)
+                }}
+              >
+                <h3>
+                  <span>{STATUS_LABEL[column]}</span>
+                  <span>{columnTasks.length}</span>
+                </h3>
+
+                {columnTasks.map(task => {
+                  const overdue = isOverdue(task)
+                  const completed = task.status === 'COMPLETED'
+
+                  return (
+                    <div
+                      key={task.id}
+                      draggable={!busy}
+                      onDragStart={e => {
+                        e.dataTransfer.effectAllowed = 'move'
+                        setDraggedId(task.id)
+                      }}
+                      onDragEnd={() => setDraggedId(null)}
+                      style={{
+                        cursor: busy ? 'wait' : 'grab',
+                        opacity: draggedId === task.id ? 0.5 : 1
+                      }}
+                    >
+                      <Link
+                        className="task-card"
+                        to={`${base}/tasks/${task.id}`}
+                      >
+                        <div className="task-card-title">
+                          <span>{task.title}</span>
+                          <span
+                            className={`priority-pill priority-${(task.priority ?? 'MEDIUM').toLowerCase()}`}
+                          >
+                            {PRIORITY_LABEL[task.priority ?? 'MEDIUM']}
+                          </span>
+                        </div>
+
+                        <div className="task-card-meta">
+                          <span>
+                            {clientName(task.projectId)} · {projectOf(task.projectId)?.name ?? '—'}
+                          </span>
+                          <span>{userName(task.assignedUserId)}</span>
+                          <span className={overdue ? 'overdue' : ''}>
+                            <CalendarDays size={13} />
+                            Vence {task.dueDate || '—'}
+                          </span>
+                          {(task.subtasks ?? []).length > 0 && (
+                            <span>
+                              Subtareas {(task.subtasks ?? []).filter(s => s.done).length}/
+                              {(task.subtasks ?? []).length}
+                            </span>
+                          )}
+                        </div>
+
+                        <div
+                          className={`task-deadline task-deadline-${
+                            completed ? 'completed' : overdue ? 'overdue' : 'safe'
+                          }`}
+                        >
+                          {completed ? (
+                            <CheckCircle2 size={14} />
+                          ) : overdue ? (
+                            <AlertCircle size={14} />
+                          ) : (
+                            <Clock3 size={14} />
+                          )}
+                          <span>
+                            {completed
+                              ? 'Completada'
+                              : overdue
+                                ? 'Vencida'
+                                : `Vence ${task.dueDate || 'sin fecha'}`}
+                          </span>
+                        </div>
+                      </Link>
+                    </div>
+                  )
+                })}
+
+                {columnTasks.length === 0 && (
+                  <p className="module-note" style={{ margin: 0 }}>
+                    Sin tareas
+                  </p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

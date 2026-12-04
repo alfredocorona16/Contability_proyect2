@@ -1,6 +1,7 @@
+
 import React, { useEffect, useMemo, useState } from 'react'
 import { Calendar, dateFnsLocalizer, Views } from 'react-big-calendar'
-import type { View } from 'react-big-calendar'
+import type { EventProps, View } from 'react-big-calendar'
 import { format, parse, startOfWeek, getDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
@@ -22,7 +23,6 @@ import {
 } from './semaphoreSettings'
 
 import 'react-big-calendar/lib/css/react-big-calendar.css'
-import './FiscalCalendarPage.css'
 
 const locales = { es }
 
@@ -328,157 +328,137 @@ export default function FiscalCalendarPage() {
       backgroundColor: event.color,
       borderColor: event.color,
       color: '#fff',
-      borderRadius: '6px',
+      borderRadius: '4px',
       fontSize: '12px',
-      fontWeight: 600,
-      padding: '2px 6px',
-      boxShadow: '0 2px 6px rgba(2, 6, 23, 0.35)',
+      padding: '2px 4px',
     },
   })
 
   return (
-    <div className="calendar-page-slate slate-full-page">
-      <div className="cal-container">
-        <div className="cal-header">
-          <div>
-            <h1 className="cal-title">Calendario fiscal</h1>
-            <p className="cal-subtitle">
-              Consulta las fechas de tareas, obligaciones fiscales y
-              proyectos registrados en el sistema.
-            </p>
-          </div>
-          <span className="cal-count-badge">
-            {visibleEvents.length} {visibleEvents.length === 1 ? 'evento' : 'eventos'}
-          </span>
-        </div>
+    <div className="module-page">
+      <h1>Calendario fiscal</h1>
 
-        {settingsError && <p role="alert" className="cal-alert-error">{settingsError}</p>}
+      <p className="module-note">
+        Consulta las fechas de tareas, obligaciones fiscales y
+        proyectos registrados en el sistema.
+      </p>
 
-        {canConfigure && (
-          <form
-            className="cal-config-card"
-            onSubmit={handleSaveSettings}
-          >
-            <div className="cal-config-grid">
-              <strong className="cal-config-title">Configurar semáforo</strong>
+      {settingsError && <p role="alert">{settingsError}</p>}
 
-              <label className="cal-field">
-                <span className="cal-label">Rojo: hasta cuántos días antes</span>
-                <input
-                  className="cal-input"
-                  type="number"
-                  min={0}
-                  max={364}
-                  required
-                  value={currentDraft.redDays}
-                  onChange={(e) => setDraft({
-                    ...currentDraft,
-                    redDays: Number(e.target.value),
-                  })}
-                />
-              </label>
+      {canConfigure && (
+        <form
+          className="inline-form form-grid"
+          onSubmit={handleSaveSettings}
+          style={{ marginBottom: '1rem' }}
+        >
+          <strong>Configurar semáforo</strong>
+          <label>
+            Rojo: hasta cuántos días antes
+            <input
+              type="number"
+              min={0}
+              max={364}
+              required
+              value={currentDraft.redDays}
+              onChange={(e) => setDraft({
+                ...currentDraft,
+                redDays: Number(e.target.value),
+              })}
+            />
+          </label>
+          <label>
+            Amarillo: hasta cuántos días antes
+            <input
+              type="number"
+              min={1}
+              max={365}
+              required
+              value={currentDraft.yellowDays}
+              onChange={(e) => setDraft({
+                ...currentDraft,
+                yellowDays: Number(e.target.value),
+              })}
+            />
+          </label>
+          <button type="submit" disabled={saving}>
+            {saving ? 'Guardando...' : 'Guardar configuración'}
+          </button>
+          {saveMessage && <p role="status">{saveMessage}</p>}
+        </form>
+      )}
 
-              <label className="cal-field">
-                <span className="cal-label">Amarillo: hasta cuántos días antes</span>
-                <input
-                  className="cal-input"
-                  type="number"
-                  min={1}
-                  max={365}
-                  required
-                  value={currentDraft.yellowDays}
-                  onChange={(e) => setDraft({
-                    ...currentDraft,
-                    yellowDays: Number(e.target.value),
-                  })}
-                />
-              </label>
+      <div
+        className="inline-form"
+        style={{ marginBottom: '1rem' }}
+      >
+        <label htmlFor="calendar-filter">
+          Mostrar:
+        </label>
 
-              <button type="submit" className="cal-btn-primary" disabled={saving}>
-                {saving ? 'Guardando...' : 'Guardar configuración'}
-              </button>
-            </div>
-
-            {saveMessage && <div role="status" className="cal-alert-success">{saveMessage}</div>}
-          </form>
-        )}
-
-        <div className="cal-toolbar-card">
-          <div className="cal-filter-group">
-            <label className="cal-label" htmlFor="calendar-filter">
-              Mostrar:
-            </label>
-
-            <select
-              id="calendar-filter"
-              className="cal-select"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="all">Todos los eventos</option>
-              <option value="task">Tareas</option>
-              <option value="obligation">Obligaciones</option>
-              {!isOperator && (
-                <option value="project">Proyectos</option>
-              )}
-            </select>
-          </div>
-
-          <div className="cal-legend">
-            <span className="cal-legend-title">Semáforo:</span>
-            <span className="cal-legend-pill is-green">
-              <span className="cal-legend-dot" />
-              Verde
-            </span>
-            <span className="cal-legend-pill is-yellow">
-              <span className="cal-legend-dot" />
-              Próximo
-            </span>
-            <span className="cal-legend-pill is-red">
-              <span className="cal-legend-dot" />
-              Vencido
-            </span>
-            <span className="cal-legend-pill is-blue">
-              <span className="cal-legend-dot" />
-              Proyecto activo
-            </span>
-          </div>
-        </div>
-
-        {error && <p role="alert" className="cal-alert-error">{error}</p>}
-
-        <div className="cal-board-card">
-          {loading && <p className="cal-loading">Cargando eventos...</p>}
-
-          <Calendar<FiscalEvent>
-            localizer={localizer}
-            events={visibleEvents}
-            startAccessor="start"
-            endAccessor="end"
-            date={date}
-            onNavigate={setDate}
-            view={view}
-            onView={setView}
-            views={[Views.MONTH, Views.WEEK, Views.DAY]}
-            messages={messages}
-            culture="es"
-            popup
-            selectable={false}
-            style={{ height: 620 }}
-            eventPropGetter={eventStyle}
-            onSelectEvent={handleSelectEvent}
-            tooltipAccessor={(event) =>
-              `${event.title} — ${event.status}`
-            }
-          />
-        </div>
-
-        <p className="cal-footnote">
-          {visibleEvents.length} eventos disponibles.
-          Los cambios guardados en Firestore se reflejan
-          automáticamente en el calendario.
-        </p>
+        <select
+          id="calendar-filter"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="all">Todos los eventos</option>
+          <option value="task">Tareas</option>
+          <option value="obligation">Obligaciones</option>
+          {!isOperator && (
+            <option value="project">Proyectos</option>
+          )}
+        </select>
       </div>
+
+      <p style={{ marginBottom: '1rem' }}>
+        <strong>Semáforo:</strong>{' '}
+        <span style={{ color: '#16a34a' }}>● Verde</span>
+        {' · '}
+        <span style={{ color: '#eab308' }}>● Próximo</span>
+        {' · '}
+        <span style={{ color: '#dc2626' }}>● Vencido</span>
+        {' · '}
+        <span style={{ color: '#2563eb' }}>● Proyecto activo</span>
+      </p>
+
+      {loading && <p>Cargando eventos...</p>}
+      {error && <p role="alert">{error}</p>}
+
+      <div
+        style={{
+          background: 'var(--card, #fff)',
+          padding: '1rem',
+          borderRadius: '8px',
+          minHeight: '650px',
+        }}
+      >
+        <Calendar<FiscalEvent>
+          localizer={localizer}
+          events={visibleEvents}
+          startAccessor="start"
+          endAccessor="end"
+          date={date}
+          onNavigate={setDate}
+          view={view}
+          onView={setView}
+          views={[Views.MONTH, Views.WEEK, Views.DAY]}
+          messages={messages}
+          culture="es"
+          popup
+          selectable={false}
+          style={{ height: 620 }}
+          eventPropGetter={eventStyle}
+          onSelectEvent={handleSelectEvent}
+          tooltipAccessor={(event) =>
+            `${event.title} — ${event.status}`
+          }
+        />
+      </div>
+
+      <p className="module-note">
+        {visibleEvents.length} eventos disponibles.
+        Los cambios guardados en Firestore se reflejan
+        automáticamente en el calendario.
+      </p>
     </div>
   )
 }
