@@ -18,7 +18,12 @@ import { useAuth } from '../../hooks/useAuth'
 import { LEVEL_LABEL, entryLevel, formatClock } from '../../services/billing'
 import { entryDate } from '../../services/period'
 import { Client, Project, Task, TimeEntry } from '../../models'
+<<<<<<< HEAD
 import './TimeTrackerPage.css'
+=======
+import CallSimulatorBar from '../../clientCalls/CallSimulatorBar'
+import CallSummaryTable from '../../clientCalls/CallSummaryTable'
+>>>>>>> origin/main
 
 const WEEKLY_GOAL_SECONDS = 40 * 3600
 const DAY = 86400000
@@ -138,6 +143,7 @@ export default function TimeTrackerPage() {
   const activeTask = timer.active ? tasks.find((t) => t.id === timer.active!.taskId) : null
 
   return (
+<<<<<<< HEAD
     <div className="time-tracker-slate slate-full-page">
       <div className="tt-container">
         <header className="tt-header">
@@ -146,6 +152,44 @@ export default function TimeTrackerPage() {
             <p className="tt-subtitle">
               {isOperator ? 'Tu tiempo capturado' : 'Tiempo capturado por el equipo'} · vinculado a tarea y cliente
             </p>
+=======
+    <div className="module-page">
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <h1>Registro de tiempos</h1>
+        <button className="btn btn-ghost" type="button" aria-haspopup="dialog" onClick={() => {
+          setSent(false)
+          setLatePick(emptyPick)
+          setLateOpen(true)
+          lateDialog.current?.showModal()
+        }}>Solicitar registro extemporáneo</button>
+      </header>
+      <p className="page-subtitle">{isOperator ? 'Tu tiempo capturado' : 'Tiempo capturado por el equipo'} · vinculado a tarea y cliente</p>
+
+      <CallSimulatorBar />
+      <CallSummaryTable />
+
+      <dialog ref={lateDialog} aria-label="Solicitar registro extemporáneo"
+        onClose={() => setLateOpen(false)}
+        style={{ width: 'min(32rem, 92vw)', maxHeight: '90vh', padding: 0, border: 0, borderRadius: 12 }}>
+        {lateOpen && <LateTimeForm title="Solicitar registro extemporáneo" onCancel={() => lateDialog.current?.close()}
+          activity={{ ...latePick, description: '' }} onSent={() => {
+            lateDialog.current?.close()
+            setSent(true)
+          }}>
+          <ActivityPicker clients={clients} projects={projects} tasks={tasks} value={latePick} onChange={setLatePick} />
+        </LateTimeForm>}
+      </dialog>
+      {sent && <p role="status">Solicitud enviada a revisión. Las horas se sumarán al aprobarla.</p>}
+
+      {isOperator && <p><Link to="../expedientes">Consultar expediente de cliente</Link></p>}
+      <div className="tracker-top">
+        <div className="card">
+          <h2>Mi semana <small>Meta 40 h</small></h2>
+          <div className="weekly-row">
+            <div><span className="label">Objetivo</span><span className="value">40 h</span></div>
+            <div><span className="label">Registrado</span><span className="value">{hm(timer.weekSeconds)}</span></div>
+            <div><span className="label">Restante</span><span className="value">{hm(remaining)}</span></div>
+>>>>>>> origin/main
           </div>
           <button
             className="tt-btn-ghost"
