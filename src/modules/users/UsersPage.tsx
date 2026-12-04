@@ -6,6 +6,7 @@ import { usersService } from './usersService'
 import { useAuth } from '../../hooks/useAuth'
 import { ROLE_LABEL, ROLE_SUMMARY, assignableRoles, canManageUser } from '../../services/permissions'
 import { AppUser, Role } from '../../models'
+import './UsersPage.css'
 
 const emptyForm = { name: '', email: '', phone: '', position: '', role: 'OPERATOR' as Role, password: '', confirm: '' }
 
@@ -108,107 +109,280 @@ export default function UsersPage() {
   const summary = ROLE_SUMMARY[form.role]
 
   return (
-    <div className="module-page">
-      <h1>Usuarios</h1>
-      <p className="page-subtitle">Da de alta a tu equipo y define qué puede ver y hacer cada rol</p>
+    <div className="users-page-slate slate-full-page">
+      <div className="up-container">
+        <div className="up-header">
+          <div>
+            <h1 className="up-title">Usuarios</h1>
+            <p className="up-subtitle">Da de alta a tu equipo y define qué puede ver y hacer cada rol</p>
+          </div>
+          <span className="up-badge-count">
+            {visible.length} de {users.length} {users.length === 1 ? 'usuario' : 'usuarios'}
+          </span>
+        </div>
 
-      {notice && <div className="alert alert-success">{notice}</div>}
-      {error && !showForm && <div className="alert alert-error">{error}</div>}
+        {notice && <div className="up-alert-success">{notice}</div>}
+        {error && !showForm && <div className="up-alert-error">{error}</div>}
 
-      <div className="toolbar">
-        <input placeholder="Buscar por nombre o correo…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as 'ALL' | Role)}>
-          <option value="ALL">Rol: Todos</option>
-          {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')}>
-          <option value="ALL">Estado: Todos</option>
-          <option value="ACTIVE">Activos</option>
-          <option value="INACTIVE">Inactivos</option>
-        </select>
-        <button className="btn push-right" onClick={() => (showForm ? closeForm() : openCreate())}>{showForm ? 'Cancelar' : '+ Nuevo usuario'}</button>
-      </div>
-
-      {showForm && (
-        <form className="card user-form" onSubmit={handleSubmit}>
-          <h2>{editingId ? 'Editar usuario' : 'Nuevo usuario'}</h2>
-          <div className="form-grid">
-            <label className="form-field"><span>Nombre completo *</span>
-              <input value={form.name} onChange={(e) => set({ name: e.target.value })} required />
-            </label>
-            <label className="form-field"><span>Correo electrónico * {editingId && '(es su usuario de acceso)'}</span>
-              <input type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} disabled={!!editingId} required />
-            </label>
-            <label className="form-field"><span>Teléfono</span>
-              <input value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
-            </label>
-            <label className="form-field"><span>Puesto</span>
-              <input value={form.position} onChange={(e) => set({ position: e.target.value })} placeholder="Ej. Contador Senior" />
-            </label>
-            <label className="form-field"><span>Rol *</span>
-              <select value={form.role} onChange={(e) => set({ role: e.target.value as Role })} disabled={editingSelf}>
-                {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-              </select>
-            </label>
+        <div className="up-toolbar-card">
+          <div className="up-search-wrapper">
+            <svg className="up-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              className="up-input up-search-input"
+              placeholder="Buscar por nombre o correo…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
 
-          {!editingId && (
-            <div className="form-grid" style={{ marginTop: '.8rem' }}>
-              <label className="form-field"><span>Contraseña * (mínimo 8 caracteres)</span>
-                <input type={showPassword ? 'text' : 'password'} value={form.password} onChange={(e) => set({ password: e.target.value })} autoComplete="new-password" required />
+          <select
+            className="up-select"
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value as 'ALL' | Role)}
+          >
+            <option value="ALL">Rol: Todos</option>
+            {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+              <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+            ))}
+          </select>
+
+          <select
+            className="up-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')}
+          >
+            <option value="ALL">Estado: Todos</option>
+            <option value="ACTIVE">Activos</option>
+            <option value="INACTIVE">Inactivos</option>
+          </select>
+
+          <button
+            type="button"
+            className={showForm ? 'up-btn-ghost push-right' : 'up-btn-primary push-right'}
+            onClick={() => (showForm ? closeForm() : openCreate())}
+          >
+            {showForm ? 'Cancelar' : '+ Nuevo usuario'}
+          </button>
+        </div>
+
+        {showForm && (
+          <form className="up-form-card" onSubmit={handleSubmit}>
+            <h2 className="up-form-title">{editingId ? 'Editar usuario' : 'Nuevo usuario'}</h2>
+            <div className="up-form-grid">
+              <label className="up-field">
+                <span className="up-label">Nombre completo *</span>
+                <input
+                  className="up-input"
+                  value={form.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  required
+                />
               </label>
-              <label className="form-field"><span>Confirmar contraseña *</span>
-                <input type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={(e) => set({ confirm: e.target.value })} autoComplete="new-password" required />
+
+              <label className="up-field">
+                <span className="up-label">Correo electrónico * {editingId && '(es su usuario de acceso)'}</span>
+                <input
+                  className="up-input"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => set({ email: e.target.value })}
+                  disabled={!!editingId}
+                  required
+                />
               </label>
-              <div className="form-field password-tools">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const p = generatePassword(); set({ password: p, confirm: p }); setShowPassword(true) }}>Generar contraseña</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowPassword((v) => !v)}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
-              </div>
+
+              <label className="up-field">
+                <span className="up-label">Teléfono</span>
+                <input
+                  className="up-input"
+                  value={form.phone}
+                  onChange={(e) => set({ phone: e.target.value })}
+                />
+              </label>
+
+              <label className="up-field">
+                <span className="up-label">Puesto</span>
+                <input
+                  className="up-input"
+                  value={form.position}
+                  onChange={(e) => set({ position: e.target.value })}
+                  placeholder="Ej. Contador Senior"
+                />
+              </label>
+
+              <label className="up-field">
+                <span className="up-label">Rol *</span>
+                <select
+                  className="up-select"
+                  value={form.role}
+                  onChange={(e) => set({ role: e.target.value as Role })}
+                  disabled={editingSelf}
+                >
+                  {roles.map((r) => (
+                    <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+                  ))}
+                </select>
+              </label>
             </div>
-          )}
 
-          <div className="role-preview">
-            <strong>Qué podrá hacer un {ROLE_LABEL[form.role]}</strong>
-            <ul className="perm-list">
-              {summary.can.map((t) => <li key={t} className="perm-yes">{t}</li>)}
-              {summary.cannot.map((t) => <li key={t} className="perm-no">{t}</li>)}
-            </ul>
-          </div>
+            {!editingId && (
+              <div className="up-form-grid" style={{ marginTop: '1rem' }}>
+                <label className="up-field">
+                  <span className="up-label">Contraseña * (mínimo 8 caracteres)</span>
+                  <input
+                    className="up-input"
+                    type={showPassword ? 'text' : 'password'}
+                    value={form.password}
+                    onChange={(e) => set({ password: e.target.value })}
+                    autoComplete="new-password"
+                    required
+                  />
+                </label>
 
-          {error && <div className="alert alert-error" style={{ marginTop: '.8rem' }}>{error}</div>}
-          <div className="add-row" style={{ marginTop: '1rem' }}>
-            <button className="btn" type="submit" disabled={busy}>{busy ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Crear usuario'}</button>
-            <button className="btn btn-ghost" type="button" onClick={closeForm}>Cancelar</button>
-          </div>
-        </form>
-      )}
+                <label className="up-field">
+                  <span className="up-label">Confirmar contraseña *</span>
+                  <input
+                    className="up-input"
+                    type={showPassword ? 'text' : 'password'}
+                    value={form.confirm}
+                    onChange={(e) => set({ confirm: e.target.value })}
+                    autoComplete="new-password"
+                    required
+                  />
+                </label>
 
-      {loading ? <p>Cargando…</p> : (
-        <table className="data-table">
-          <thead><tr><th>Usuario</th><th>Correo</th><th>Teléfono</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
-          <tbody>
-            {visible.length === 0 && <tr><td colSpan={6} className="muted">No hay usuarios con estos filtros.</td></tr>}
-            {visible.map((u) => {
-              const manageable = canManageUser(profile?.role, u.role)
-              const isSelf = u.id === profile?.id
-              return (
-                <tr key={u.id}>
-                  <td><strong>{u.name}</strong>{isSelf && <span className="muted"> (tú)</span>}<br /><small className="muted">{u.position}</small></td>
-                  <td>{u.email}</td>
-                  <td>{u.phone || '—'}</td>
-                  <td><span className="pill neutral">{ROLE_LABEL[u.role]}</span></td>
-                  <td><span className={'pill ' + (u.active ? 'ok' : 'off')}>{u.active ? 'Activo' : 'Inactivo'}</span></td>
-                  <td className="row-actions">
-                    {manageable && <button onClick={() => openEdit(u)}>Editar</button>}
-                    {manageable && !isSelf && <button onClick={() => toggleActive(u)}>{u.active ? 'Desactivar' : 'Activar'}</button>}
-                    {manageable && <button onClick={() => resetPassword(u)}>Restablecer contraseña</button>}
-                  </td>
+                <div className="up-password-tools">
+                  <button
+                    type="button"
+                    className="up-btn-ghost up-btn-sm"
+                    onClick={() => {
+                      const p = generatePassword()
+                      set({ password: p, confirm: p })
+                      setShowPassword(true)
+                    }}
+                  >
+                    Generar contraseña
+                  </button>
+                  <button
+                    type="button"
+                    className="up-btn-ghost up-btn-sm"
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    {showPassword ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="up-role-preview">
+              <strong>Qué podrá hacer un {ROLE_LABEL[form.role]}</strong>
+              <ul className="up-perm-list">
+                {summary.can.map((t) => <li key={t} className="up-perm-yes">{t}</li>)}
+                {summary.cannot.map((t) => <li key={t} className="up-perm-no">{t}</li>)}
+              </ul>
+            </div>
+
+            {error && <div className="up-alert-error" style={{ marginTop: '1rem', marginBottom: 0 }}>{error}</div>}
+
+            <div className="up-form-actions">
+              <button className="up-btn-primary" type="submit" disabled={busy}>
+                {busy ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Crear usuario'}
+              </button>
+              <button className="up-btn-ghost" type="button" onClick={closeForm}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+
+        {loading ? (
+          <p className="up-loading">Cargando…</p>
+        ) : (
+          <div className="up-table-card">
+            <table className="up-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Correo</th>
+                  <th>Teléfono</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th style={{ textAlign: 'right' }}>Acciones</th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      )}
+              </thead>
+              <tbody>
+                {visible.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="up-empty-row">
+                      No hay usuarios con estos filtros.
+                    </td>
+                  </tr>
+                )}
+                {visible.map((u) => {
+                  const manageable = canManageUser(profile?.role, u.role)
+                  const isSelf = u.id === profile?.id
+                  const initial = u.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="up-user-cell">
+                          <span className="up-user-avatar">{initial}</span>
+                          <div>
+                            <span className="up-user-name">{u.name}</span>
+                            {isSelf && <span className="up-self-tag">(tú)</span>}
+                            {u.position && <small className="up-user-pos">{u.position}</small>}
+                          </div>
+                        </div>
+                      </td>
+                      <td data-label="Correo">
+                        <span className="up-email-text">{u.email}</span>
+                      </td>
+                      <td data-label="Teléfono">
+                        <span className="up-phone-text">{u.phone || '—'}</span>
+                      </td>
+                      <td data-label="Rol">
+                        <span className="up-role-pill">{ROLE_LABEL[u.role]}</span>
+                      </td>
+                      <td data-label="Estado">
+                        <span className={'up-status-pill ' + (u.active ? 'ok' : 'off')}>
+                          <span className="up-status-dot" />
+                          {u.active ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="up-row-actions">
+                          {manageable && (
+                            <button type="button" className="up-action-btn" onClick={() => openEdit(u)}>
+                              Editar
+                            </button>
+                          )}
+                          {manageable && !isSelf && (
+                            <button
+                              type="button"
+                              className={'up-action-btn' + (u.active ? ' is-danger' : '')}
+                              onClick={() => toggleActive(u)}
+                            >
+                              {u.active ? 'Desactivar' : 'Activar'}
+                            </button>
+                          )}
+                          {manageable && (
+                            <button type="button" className="up-action-btn" onClick={() => resetPassword(u)}>
+                              Restablecer contraseña
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -1,0 +1,352 @@
+/* src/modules/billing/CostsPage.css */
+.costs-page-slate {
+  --cp-bg-top: #1E293B;           /* Slate 800 */
+  --cp-bg-mid: #0F172A;           /* Slate 900 */
+  --cp-bg-edge: #020617;          /* Slate 950 */
+  --cp-border-input: #334155;     /* Slate 700 */
+  --cp-border-card: rgba(255, 255, 255, 0.08);
+  --cp-text-main: #F8FAFC;        /* Slate 50 */
+  --cp-text-pure: #FFFFFF;
+  --cp-text-label: #CBD5E1;       /* Slate 300 */
+  --cp-text-muted: #94A3B8;       /* Slate 400 */
+  --cp-text-placeholder: #64748B; /* Slate 500 */
+  --cp-accent: #38BDF8;           /* Sky 400 */
+  --cp-accent-hover: #7DD3FC;     /* Sky 300 */
+  --cp-btn-start: #0284C7;        /* Sky 600 */
+  --cp-btn-end: #2563EB;          /* Blue 600 */
+  --cp-error-text: #FCA5A5;       /* Red 300 */
+  --cp-error-bg: rgba(239, 68, 68, 0.12);
+  --cp-success-text: #34D399;     /* Emerald 400 */
+  --cp-success-bg: rgba(16, 185, 129, 0.12);
+
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1;
+  background: radial-gradient(
+    circle at top,
+    var(--cp-bg-top) 0%,
+    var(--cp-bg-mid) 55%,
+    var(--cp-bg-edge) 100%
+  );
+  color: var(--cp-text-main);
+  padding: 2.25rem 2rem;
+}
+
+.costs-page-slate .cp-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Cabecera */
+.costs-page-slate .cp-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.costs-page-slate .cp-title {
+  color: var(--cp-text-pure);
+  margin: 0 0 0.25rem 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.costs-page-slate .cp-subtitle {
+  color: var(--cp-text-muted);
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.costs-page-slate .cp-badge-count {
+  background-color: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--cp-accent);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Alerta de error */
+.costs-page-slate .cp-alert-error {
+  background-color: var(--cp-error-bg);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: var(--cp-error-text);
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  margin: 0 0 1.25rem 0;
+}
+
+/* Contenedor de tabla */
+.costs-page-slate .cp-table-card {
+  background-color: var(--cp-bg-mid);
+  border: 1px solid var(--cp-border-card);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
+}
+
+.costs-page-slate .cp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.costs-page-slate .cp-table thead th {
+  background-color: rgba(2, 6, 23, 0.45);
+  color: var(--cp-text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: left;
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid var(--cp-border-card);
+}
+
+.costs-page-slate .cp-table thead th.num {
+  text-align: right;
+}
+
+.costs-page-slate .cp-table tbody tr {
+  border-bottom: 1px solid var(--cp-border-card);
+  transition: background-color 0.18s ease;
+}
+
+.costs-page-slate .cp-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.costs-page-slate .cp-table tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.55);
+}
+
+.costs-page-slate .cp-table tbody tr.is-dirty {
+  background-color: rgba(56, 189, 248, 0.06);
+}
+
+.costs-page-slate .cp-table tbody td {
+  padding: 0.95rem 1.25rem;
+  font-size: 0.92rem;
+  color: var(--cp-text-main);
+  vertical-align: middle;
+}
+
+.costs-page-slate .cp-table tbody td.num {
+  text-align: right;
+}
+
+/* Celda de colaborador */
+.costs-page-slate .cp-user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.costs-page-slate .cp-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.35), rgba(37, 99, 235, 0.35));
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: var(--cp-accent-hover);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.costs-page-slate .cp-user-name {
+  display: block;
+  color: var(--cp-text-pure);
+  font-weight: 600;
+}
+
+.costs-page-slate .cp-user-pos {
+  display: block;
+  color: var(--cp-text-muted);
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+/* Pill de Rol */
+.costs-page-slate .cp-role-pill {
+  display: inline-block;
+  background-color: rgba(51, 65, 85, 0.5);
+  border: 1px solid var(--cp-border-card);
+  color: var(--cp-text-label);
+  padding: 0.25rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Costo actual */
+.costs-page-slate .cp-cost-defined {
+  color: var(--cp-success-text);
+  background-color: var(--cp-success-bg);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 0.22rem 0.65rem;
+  border-radius: 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.costs-page-slate .cp-cost-undefined {
+  color: var(--cp-text-placeholder);
+  font-size: 0.85rem;
+}
+
+/* Input de nuevo costo */
+.costs-page-slate .cp-input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 190px;
+}
+
+.costs-page-slate .cp-currency-prefix {
+  position: absolute;
+  left: 0.75rem;
+  color: var(--cp-text-placeholder);
+  font-weight: 600;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.costs-page-slate .cp-input {
+  width: 100%;
+  background-color: var(--cp-bg-top);
+  border: 1px solid var(--cp-border-input);
+  color: var(--cp-text-main);
+  border-radius: 8px;
+  padding: 0.52rem 0.75rem 0.52rem 1.65rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.costs-page-slate .cp-input::placeholder {
+  color: var(--cp-text-placeholder);
+}
+
+.costs-page-slate .cp-input:focus {
+  outline: none;
+  border-color: var(--cp-accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+/* Botón Guardar */
+.costs-page-slate .cp-save-btn {
+  background: linear-gradient(135deg, var(--cp-btn-start) 0%, var(--cp-btn-end) 100%);
+  color: var(--cp-text-pure);
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1.05rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.2s ease, transform 0.1s ease, background 0.2s ease;
+}
+
+.costs-page-slate .cp-save-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.costs-page-slate .cp-save-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.costs-page-slate .cp-save-btn:disabled {
+  background: var(--cp-bg-top);
+  border: 1px solid var(--cp-border-input);
+  color: var(--cp-text-placeholder);
+  cursor: not-allowed;
+}
+
+/* ===== Responsivo Tablet y Celular (<= 820px) ===== */
+@media (max-width: 820px) {
+  .costs-page-slate {
+    padding: 1.25rem 1rem;
+  }
+
+  .costs-page-slate .cp-table-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .costs-page-slate .cp-table,
+  .costs-page-slate .cp-table tbody,
+  .costs-page-slate .cp-table tr,
+  .costs-page-slate .cp-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .costs-page-slate .cp-table thead {
+    display: none;
+  }
+
+  .costs-page-slate .cp-table tbody tr {
+    background-color: var(--cp-bg-mid);
+    border: 1px solid var(--cp-border-card);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.9rem;
+    box-shadow: 0 10px 20px -5px rgba(2, 6, 23, 0.55);
+  }
+
+  .costs-page-slate .cp-table tbody tr.is-dirty {
+    border-color: rgba(56, 189, 248, 0.4);
+  }
+
+  .costs-page-slate .cp-table tbody td {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .costs-page-slate .cp-table tbody td:first-child {
+    padding-top: 0;
+    padding-bottom: 0.8rem;
+  }
+
+  .costs-page-slate .cp-table tbody td:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+    padding-top: 0.8rem;
+  }
+
+  .costs-page-slate .cp-table tbody td[data-label]::before {
+    content: attr(data-label);
+    color: var(--cp-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .costs-page-slate .cp-input-group {
+    max-width: 165px;
+  }
+
+  .costs-page-slate .cp-save-btn {
+    width: 100%;
+    padding: 0.65rem 1rem;
+  }
+}

@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { can, ROLE_LABEL } from '../../services/permissions'
 import { formatMoney } from '../../services/billing'
 import { UserCost } from '../../models'
+import './CostsPage.css'
 
 // HU-49: costo por hora de cada colaborador. Dato sensible: solo lo ven y editan
 // Administrador y Superusuario (la página y las reglas de Firestore lo imponen).
@@ -30,7 +31,16 @@ export default function CostsPage() {
   )
 
   if (!profile) return null
-  if (!allowed) return <div className="module-page"><h1>Costo por hora</h1><p>No tienes permiso para ver esta sección.</p></div>
+  if (!allowed) {
+    return (
+      <div className="costs-page-slate slate-full-page">
+        <div className="cp-container">
+          <h1 className="cp-title">Costo por hora</h1>
+          <p className="cp-subtitle">No tienes permiso para ver esta sección.</p>
+        </div>
+      </div>
+    )
+  }
 
   const valueFor = (id: string) => drafts[id] ?? (costOf.has(id) ? String(costOf.get(id)) : '')
 
@@ -40,7 +50,11 @@ export default function CostsPage() {
     setSavingId(id); setError('')
     try {
       await userCostsService.set(id, n, profile.id)
-      setDrafts((d) => { const { [id]: _omit, ...rest } = d; return rest })
+      setDrafts((d) => {
+        const next = { ...d }
+        delete next[id]
+        return next
+      })
     } catch (err) {
       console.error('Error al guardar costo:', err)
       setError('No se pudo guardar el costo. Verifica tus permisos.')
@@ -48,28 +62,93 @@ export default function CostsPage() {
   }
 
   return (
-    <div className="module-page">
-      <h1>Costo por hora</h1>
-      <p className="page-subtitle">Lo que le cuesta a la empresa cada hora de un colaborador. Solo visible para Administrador y Superusuario.</p>
-      {error && <p role="alert" className="overdue">{error}</p>}
+    <div className="costs-page-slate slate-full-page">
+      <div className="cp-container">
+        <div className="cp-header">
+          <div>
+            <h1 className="cp-title">Costo por hora</h1>
+            <p className="cp-subtitle">
+              Lo que le cuesta a la empresa cada hora de un colaborador. Solo visible para Administrador y Superusuario.
+            </p>
+          </div>
+          <span className="cp-badge-count">
+            {rows.length} {rows.length === 1 ? 'colaborador activo' : 'colaboradores activos'}
+          </span>
+        </div>
 
-      <table className="data-table">
-        <thead><tr><th>Colaborador</th><th>Rol</th><th className="num">Costo actual</th><th style={{ width: 220 }}>Nuevo costo / hora (MXN)</th><th></th></tr></thead>
-        <tbody>
-          {rows.map((u) => {
-            const dirty = drafts[u.id] !== undefined && drafts[u.id] !== String(costOf.get(u.id) ?? '')
-            return (
-              <tr key={u.id}>
-                <td>{u.name}<br /><small className="muted">{u.position ?? ''}</small></td>
-                <td>{ROLE_LABEL[u.role]}</td>
-                <td className="num">{costOf.has(u.id) ? formatMoney(costOf.get(u.id)!) : <span className="muted">Sin definir</span>}</td>
-                <td><input type="number" min="0" step="0.01" value={valueFor(u.id)} onChange={(e) => setDrafts({ ...drafts, [u.id]: e.target.value })} style={{ width: '100%' }} /></td>
-                <td className="row-actions"><button disabled={!dirty || savingId === u.id} onClick={() => save(u.id)}>Guardar</button></td>
+        {error && <p role="alert" className="cp-alert-error">{error}</p>}
+
+        <div className="cp-table-card">
+          <table className="cp-table">
+            <thead>
+              <tr>
+                <th>Colaborador</th>
+                <th>Rol</th>
+                <th className="num">Costo actual</th>
+                <th style={{ width: 220 }}>Nuevo costo / hora (MXN)</th>
+                <th style={{ width: 130 }}></th>
               </tr>
-            )
-          })}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {rows.map((u) => {
+                const dirty = drafts[u.id] !== undefined && drafts[u.id] !== String(costOf.get(u.id) ?? '')
+                const initial = u.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
+                return (
+                  <tr key={u.id} className={dirty ? 'is-dirty' : ''}>
+                    <td>
+                      <div className="cp-user-cell">
+                        <span className="cp-user-avatar">{initial}</span>
+                        <div>
+                          <span className="cp-user-name">{u.name}</span>
+                          {u.position && <small className="cp-user-pos">{u.position}</small>}
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Rol">
+                      <span className="cp-role-pill">{ROLE_LABEL[u.role]}</span>
+                    </td>
+                    <td className="num" data-label="Costo actual">
+                      {costOf.has(u.id) ? (
+                        <span className="cp-cost-defined">{formatMoney(costOf.get(u.id)!)}</span>
+                      ) : (
+                        <span className="cp-cost-undefined">Sin definir</span>
+                      )}
+                    </td>
+                    <td data-label="Nuevo costo (MXN)">
+                      <div className="cp-input-group">
+                        <span className="cp-currency-prefix">$</span>
+                        <input
+                          className="cp-input"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="0.00"
+                          value={valueFor(u.id)}
+                          onChange={(e) => setDrafts({ ...drafts, [u.id]: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && dirty && savingId !== u.id) {
+                              void save(u.id)
+                            }
+                          }}
+                        />
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        className="cp-save-btn"
+                        disabled={!dirty || savingId === u.id}
+                        onClick={() => save(u.id)}
+                      >
+                        {savingId === u.id ? 'Guardando...' : 'Guardar'}
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   )
 }

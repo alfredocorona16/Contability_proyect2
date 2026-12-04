@@ -99,16 +99,13 @@ export default function PanelUser({ isForced, onSuccessChange }: PanelUserProps)
     if (user && user.email) {
       try {
         await signInWithEmailAndPassword(auth, user.email, currentPassword);
-        // Como el usuario acaba de iniciar sesión con su contraseña temporal,
-        // la sesión es reciente y podemos actualizar la contraseña directamente.
         await updatePassword(user, newPassword);
 
-        // Si es un acceso forzado, desactivamos el bloqueo en Firestore
         if (isForced) {
           await updateDoc(doc(db, "users", user.uid), {
             mustChangePassword: false
           });
-          if (onSuccessChange) onSuccessChange(); // Desbloquea la PWA al instante
+          if (onSuccessChange) onSuccessChange();
         } else {
           setMensaje("¡Contraseña actualizada con éxito!");
           setCurrentPassword("");
@@ -133,7 +130,6 @@ export default function PanelUser({ isForced, onSuccessChange }: PanelUserProps)
           <h1 className="pu-title">Mi Perfil</h1>
           <p className="pu-subtitle">Información general de tu cuenta y configuración de seguridad</p>
 
-          {/* Tarjeta principal con banner superior + fila de 4 columnas */}
           <div ref={profileCardRef} className="pu-card">
             <div className="pu-banner">
               <div className="pu-identity">
@@ -178,7 +174,6 @@ export default function PanelUser({ isForced, onSuccessChange }: PanelUserProps)
               </button>
             </div>
 
-            {/* Fila horizontal de 4 datos */}
             <div className="pu-info-grid">
               <div className="pu-info-item">
                 <span className="pu-info-label">Correo electrónico</span>
@@ -203,7 +198,6 @@ export default function PanelUser({ isForced, onSuccessChange }: PanelUserProps)
               </div>
             </div>
 
-            {/* Panel desplegable de Seguridad y Contraseña */}
             {showSecurityForm && (
               <div className="pu-security-drawer">
                 <h3 className="pu-section-title">Seguridad y Contraseña</h3>
