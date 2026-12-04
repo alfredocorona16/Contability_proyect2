@@ -63,61 +63,42 @@ const nav = (
   { label: 'Mi perfil', to: `${base}/panel-user` }
 ]
 
-const ADMIN_NAV = nav(
-  '/admin',
-  [
-    {
-      label: 'Usuarios',
-      to: '/admin/users',
-      section: 'Administración'
-    },
-    {
-      label: 'Aplicaciones',
-      to: '/admin/tracked-apps',
-      section: 'Administración'
-    },
-    {
-      label: 'Tarifas por cliente',
-      to: '/admin/rates',
-      section: 'Administración'
-    },
-    {
-      label: 'Costo por hora',
-      to: '/admin/costs',
-      section: 'Administración'
-    }
-  ],
-  true,
-  true
-)
+const buildManagementNav = (base: string): NavItem[] =>
+  nav(
+    base,
+    [
+      {
+        label: 'Asignación de equipo',
+        to: `${base}/activities`,
+        section: 'Administración'
+      },
+      {
+        label: 'Usuarios',
+        to: `${base}/users`,
+        section: 'Administración'
+      },
+      {
+        label: 'Aplicaciones',
+        to: `${base}/tracked-apps`,
+        section: 'Administración'
+      },
+      {
+        label: 'Tarifas por cliente',
+        to: `${base}/rates`,
+        section: 'Administración'
+      },
+      {
+        label: 'Costo por hora',
+        to: `${base}/costs`,
+        section: 'Administración'
+      }
+    ],
+    true,
+    true
+  )
 
-const SUPERVISOR_NAV = nav(
-  '/supervisor',
-  [
-    {
-      label: 'Usuarios',
-      to: '/supervisor/users',
-      section: 'Administración'
-    },
-    {
-      label: 'Aplicaciones',
-      to: '/supervisor/tracked-apps',
-      section: 'Administración'
-    },
-    {
-      label: 'Tarifas por cliente',
-      to: '/supervisor/rates',
-      section: 'Administración'
-    },
-    {
-      label: 'Costo por hora',
-      to: '/supervisor/costs',
-      section: 'Administración'
-    }
-  ],
-  true,
-  true
-)
+const ADMIN_NAV = buildManagementNav('/admin')
+const SUPERVISOR_NAV = buildManagementNav('/supervisor')
 
 const NAV_BY_ROLE: Partial<Record<Role | 'SUPERVISOR', NavItem[]>> = {
   SUPERUSER: ADMIN_NAV,
@@ -200,6 +181,7 @@ function NavIcon({ label }: { label: string }) {
         </svg>
       )
     case 'Administradores y colaboradores':
+    case 'Asignación de equipo':
     case 'Historial de actividades':
       return (
         <svg {...props}>
@@ -560,6 +542,16 @@ export default function AppLayout() {
           </span>
 
           <span className="topbar-spacer" />
+
+          {isSupervisor && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => navigate(`${base}/activities`)}
+            >
+              Asignar colaboradores
+            </button>
+          )}
 
           {showSessionTimer && <SessionTimer active={isSessionReady} />}
 
