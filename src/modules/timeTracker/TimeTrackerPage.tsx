@@ -20,6 +20,7 @@ import { entryDate } from '../../services/period'
 import { Client, Project, Task, TimeEntry } from '../../models'
 import CallSimulatorBar from '../../clientCalls/CallSimulatorBar'
 import CallSummaryTable from '../../clientCalls/CallSummaryTable'
+import { useActiveCall } from '../../clientCalls/useActiveCall'
 import './TimeTrackerPage.css'
 import InactivityTable from '../inactivity/InactivityTable'
 import DailyReconciliationTray from '../reconciliation/DailyReconciliationTray'
@@ -46,6 +47,7 @@ function weekOptions(count = 10) {
 export default function TimeTrackerPage() {
   const { profile } = useAuth()
   const timer = useTimer()
+  const { calls, liveSeconds } = useActiveCall()
   const users = useUsers()
   const [all, setAll] = useState<TimeEntry[]>([])
   const [clients, setClients] = useState<Client[]>([])
@@ -511,6 +513,8 @@ export default function TimeTrackerPage() {
             clients={clients}
             projects={projects}
             tasks={tasks}
+            calls={calls}
+            liveSeconds={liveSeconds}
           />
         )}
       </div>
