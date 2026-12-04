@@ -34,7 +34,7 @@ export default function Login() {
     setError(null)
     setBusy(true)
     try {
-      await login(email, password)
+      await login(email.trim(), password)
       const uid = auth.currentUser?.uid
       if (uid) {
         const snap = await getDoc(doc(db, 'users', uid))
@@ -47,6 +47,8 @@ export default function Login() {
         navigate(homeRouteForRole(userRole), { replace: true })
       }
     } catch (err: unknown) {
+      const firebaseErr = err as { code?: string; message?: string }
+      console.error('Firebase Auth error:', firebaseErr?.code, firebaseErr?.message, err)
       setError(loginErrorMessage(err))
     } finally {
       setBusy(false)

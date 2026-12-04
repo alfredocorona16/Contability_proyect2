@@ -10,6 +10,24 @@ import { buildSuggestion, groupActivities, totalSeconds, MIN_BLOCK_SECONDS } fro
 import { useAuth, homeRouteForRole } from '../../hooks/useAuth'
 import { Activity, TimeSuggestion, TrackedApp } from '../../models'
 
+const SEGMENT_COLORS = [
+  '#2563eb', // Azul
+  '#10b981', // Verde
+  '#f59e0b', // Ámbar
+  '#8b5cf6', // Violeta
+  '#ef4444', // Rojo
+  '#06b6d4', // Cian
+  '#ec4899', // Rosa
+  '#64748b', // Gris pizarra
+]
+
+function resolveAppLabel(activity: Activity, apps: TrackedApp[]): string {
+  const target = activity.domain || activity.source || 'otros'
+  const mapped = appNameOf(target, apps)
+  if (mapped && mapped !== target) return mapped
+  return target
+}
+
 export default function ActivityHistoryPage() {
   const { profile } = useAuth()
   const [all, setAll] = useState<Activity[]>([])
@@ -59,12 +77,33 @@ export default function ActivityHistoryPage() {
   const selectedRows = selectable.filter((r) => selected.has(r.id))
   const selectedSeconds = totalSeconds(selectedRows)
   const daySeconds = totalSeconds(rows)
-  const byApp = useMemo(() => {
-    const m = new Map<string, number>()
-    rows.forEach((a) => { const n = appNameOf(a.domain, apps); m.set(n, (m.get(n) ?? 0) + a.duration) })
-    return [...m.entries()].map(([name, seconds]) => ({ name, seconds })).sort((a, b) => b.seconds - a.seconds)
+
+  // Desglose con porcentaje exacto sobre el total del día para la barra segmentada
+  const breakdown = useMemo(() => {
+    const totals = new Map<string, { name: string; seconds: number; count: number }>()
+    let grandTotal = 0
+
+    for (const a of rows) {
+      const name = resolveAppLabel(a, apps)
+      const dur = Number(a.duration) || 0
+      grandTotal += dur
+      const current = totals.get(name) ?? { name, seconds: 0, count: 0 }
+      current.seconds += dur
+      current.count += 1
+      totals.set(name, current)
+    }
+
+    const sorted = [...totals.values()].sort((a, b) => b.seconds - a.seconds)
+
+    return {
+      totalSeconds: grandTotal,
+      segments: sorted.map((seg, idx) => ({
+        ...seg,
+        percentage: grandTotal > 0 ? (seg.seconds / grandTotal) * 100 : 0,
+        color: SEGMENT_COLORS[idx % SEGMENT_COLORS.length],
+      })),
+    }
   }, [rows, apps])
-  const maxSeconds = Math.max(1, ...byApp.map((r) => r.seconds))
 
   const toggle = (id: string) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
   const allSelected = selectable.length > 0 && selected.size === selectable.length
@@ -116,7 +155,7 @@ export default function ActivityHistoryPage() {
   return (
     <div className="module-page">
       <h1>Historial de actividades</h1>
-      <p className="page-subtitle">Lo que capturó la extensión de Chrome · solo tú puedes ver tu historial</p>
+      <p className="page-subtitle">Actividad registrada del día · solo tú puedes ver tu historial</p>
 
       {notice && (
         <div className="alert alert-success">
@@ -142,39 +181,85 @@ export default function ActivityHistoryPage() {
         <div className="stat-card"><span className="stat-label">Seleccionado</span><span className="stat-value">{fmtDur(selectedSeconds)}</span><span className="stat-sub">{selected.size} actividad(es)</span></div>
       </div>
 
-      {byApp.length > 0 && (
-        <div className="card" style={{ marginBottom: '1.1rem' }}>
-          <h2>Por aplicación</h2>
-          {byApp.map((r) => (
-            <div className="bar-row" key={r.name}>
-              <span className="bar-label">{r.name}</span>
-              <div className="bar-track"><div className="bar-fill" style={{ width: `${(r.seconds / maxSeconds) * 100}%` }} /></div>
-              <span className="bar-value">{fmtDur(r.seconds)}</span>
-            </div>
-          ))}
+      {/* Barra segmentada proporcional con porcentajes al terminar de sumar */}
+      <div className="card" style={{ marginBottom: '1.1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+          <h2 style={{ margin: 0 }}>Por aplicación o dominio</h2>
+          <span className="muted">100% ({fmtDur(breakdown.totalSeconds)})</span>
         </div>
-      )}
+
+        {breakdown.totalSeconds === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>Sin tiempo registrado en este día.</p>
+        ) : (
+          <>
+            <div
+              style={{
+                display: 'flex',
+                width: '100%',
+                height: '22px',
+                borderRadius: '6px',
+                overflow: 'hidden',
+                background: '#f1f5f9',
+              }}
+            >
+              {breakdown.segments.map((seg) => (
+                <div
+                  key={seg.name}
+                  title={`${seg.name}: ${fmtDur(seg.seconds)} (${seg.percentage.toFixed(1)}%)`}
+                  style={{
+                    width: `${seg.percentage}%`,
+                    backgroundColor: seg.color,
+                    transition: 'width 0.3s ease',
+                  }}
+                />
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem 1.2rem', marginTop: '0.8rem' }}>
+              {breakdown.segments.map((seg) => (
+                <div key={seg.name} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.88rem' }}>
+                  <span
+                    style={{
+                      width: '10px',
+                      height: '10px',
+                      borderRadius: '50%',
+                      backgroundColor: seg.color,
+                      display: 'inline-block',
+                    }}
+                  />
+                  <strong>{seg.name}</strong>
+                  <span>— {fmtDur(seg.seconds)}</span>
+                  <span style={{ fontWeight: 600, color: seg.color }}>
+                    ({seg.percentage.toFixed(1)}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
 
       {loading ? <p>Cargando…</p> : (
         <table className="data-table">
           <thead>
             <tr>
               <th style={{ width: 32 }}><input type="checkbox" checked={allSelected} disabled={selectable.length === 0} onChange={toggleAll} aria-label="Seleccionar todas" /></th>
-              <th>Horario</th><th>Aplicación</th><th>Página</th><th className="num">Duración</th>
+              <th>Horario</th><th>Aplicación</th><th>Página / Ventana</th><th className="num">Duración</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={5} className="muted">No hay actividades capturadas este día.</td></tr>}
             {rows.map((a) => {
               const state = blocked.get(a.id)
+              const label = resolveAppLabel(a, apps)
               return (
                 <tr key={a.id} className={state ? 'row-muted' : ''}>
                   <td><input type="checkbox" checked={selected.has(a.id)} disabled={!!state} onChange={() => toggle(a.id)} aria-label={`Seleccionar ${a.title}`} /></td>
                   <td>{fmtTime(a.startTime)} – {fmtTime(a.endTime)}</td>
                   <td>
-                    <strong>{appNameOf(a.domain, apps)}</strong>
+                    <strong>{label}</strong>
                     {state && <span className={'pill ' + (state === 'APPROVED' ? 'ok' : 'neutral')} style={{ marginLeft: '.4rem' }}>{state === 'APPROVED' ? 'Registrada' : 'En sugerencia'}</span>}
-                    <br /><small className="muted">{a.domain}</small>
+                    <br /><small className="muted">{a.domain || a.source}</small>
                   </td>
                   <td>{a.title}</td>
                   <td className="num">{fmtDur(a.duration)}</td>
