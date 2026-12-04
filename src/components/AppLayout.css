@@ -386,13 +386,15 @@
   }
 }
 
-/* ===== Relleno completo sin bordes blancos en Mi Perfil ===== */
-.app-shell.app-shell-slate .main-area:has(.panel-user-slate) {
+/* ===== Relleno completo sin bordes blancos en vistas Slate ===== */
+.app-shell.app-shell-slate .main-area:has(.panel-user-slate),
+.app-shell.app-shell-slate .main-area:has(.slate-full-page) {
   min-height: 100vh;
   background-color: #020617;
 }
 
-.app-shell.app-shell-slate .content:has(.panel-user-slate) {
+.app-shell.app-shell-slate .content:has(.panel-user-slate),
+.app-shell.app-shell-slate .content:has(.slate-full-page) {
   padding: 0;
   background-color: #020617;
   display: flex;

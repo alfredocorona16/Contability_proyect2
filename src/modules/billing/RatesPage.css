@@ -1,0 +1,435 @@
+/* src/modules/billing/RatesPage.css */
+.rates-page-slate {
+  --rp-bg-top: #1E293B;           /* Slate 800 */
+  --rp-bg-mid: #0F172A;           /* Slate 900 */
+  --rp-bg-edge: #020617;          /* Slate 950 */
+  --rp-border-input: #334155;     /* Slate 700 */
+  --rp-border-card: rgba(255, 255, 255, 0.08);
+  --rp-text-main: #F8FAFC;        /* Slate 50 */
+  --rp-text-pure: #FFFFFF;
+  --rp-text-label: #CBD5E1;       /* Slate 300 */
+  --rp-text-muted: #94A3B8;       /* Slate 400 */
+  --rp-text-placeholder: #64748B; /* Slate 500 */
+  --rp-accent: #38BDF8;           /* Sky 400 */
+  --rp-accent-hover: #7DD3FC;     /* Sky 300 */
+  --rp-btn-start: #0284C7;        /* Sky 600 */
+  --rp-btn-end: #2563EB;          /* Blue 600 */
+  --rp-error-text: #FCA5A5;       /* Red 300 */
+  --rp-error-bg: rgba(239, 68, 68, 0.12);
+  --rp-success-text: #34D399;     /* Emerald 400 */
+  --rp-success-bg: rgba(16, 185, 129, 0.12);
+
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1;
+  background: radial-gradient(
+    circle at top,
+    var(--rp-bg-top) 0%,
+    var(--rp-bg-mid) 55%,
+    var(--rp-bg-edge) 100%
+  );
+  color: var(--rp-text-main);
+  padding: 2.25rem 2rem;
+}
+
+.rates-page-slate .rp-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Cabecera */
+.rates-page-slate .rp-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.rates-page-slate .rp-title {
+  color: var(--rp-text-pure);
+  margin: 0 0 0.25rem 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.rates-page-slate .rp-subtitle {
+  color: var(--rp-text-muted);
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* Selector de cliente */
+.rates-page-slate .rp-selector-card {
+  background-color: var(--rp-bg-mid);
+  border: 1px solid var(--rp-border-card);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  box-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
+}
+
+.rates-page-slate .rp-selector-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 280px;
+  flex: 1;
+  max-width: 420px;
+}
+
+.rates-page-slate .rp-label {
+  color: var(--rp-text-label);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.rates-page-slate .rp-select {
+  width: 100%;
+  background-color: var(--rp-bg-top);
+  border: 1px solid var(--rp-border-input);
+  color: var(--rp-text-main);
+  border-radius: 9px;
+  padding: 0.62rem 0.9rem;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rates-page-slate .rp-select:focus {
+  outline: none;
+  border-color: var(--rp-accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.rates-page-slate .rp-client-badge {
+  background-color: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--rp-accent);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Estado vacío cuando no hay cliente seleccionado */
+.rates-page-slate .rp-empty-placeholder {
+  background-color: rgba(15, 23, 42, 0.65);
+  border: 1px dashed var(--rp-border-input);
+  border-radius: 14px;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--rp-text-muted);
+}
+
+.rates-page-slate .rp-empty-placeholder strong {
+  display: block;
+  color: var(--rp-text-pure);
+  font-size: 1.05rem;
+  margin-bottom: 0.35rem;
+}
+
+/* Formulario de nueva tarifa */
+.rates-page-slate .rp-form-card {
+  background-color: var(--rp-bg-mid);
+  border: 1px solid var(--rp-border-card);
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
+}
+
+.rates-page-slate .rp-form-title {
+  margin: 0 0 1rem 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--rp-text-pure);
+}
+
+.rates-page-slate .rp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+.rates-page-slate .rp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.rates-page-slate .rp-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rates-page-slate .rp-currency-prefix {
+  position: absolute;
+  left: 0.8rem;
+  color: var(--rp-text-placeholder);
+  font-weight: 600;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.rates-page-slate .rp-input {
+  width: 100%;
+  background-color: var(--rp-bg-top);
+  border: 1px solid var(--rp-border-input);
+  color: var(--rp-text-main);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rates-page-slate .rp-input.has-prefix {
+  padding-left: 1.7rem;
+}
+
+.rates-page-slate .rp-input::placeholder {
+  color: var(--rp-text-placeholder);
+}
+
+.rates-page-slate .rp-input:focus {
+  outline: none;
+  border-color: var(--rp-accent);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.rates-page-slate .rp-btn-primary {
+  background: linear-gradient(135deg, var(--rp-btn-start) 0%, var(--rp-btn-end) 100%);
+  color: var(--rp-text-pure);
+  border: none;
+  border-radius: 8px;
+  padding: 0.64rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
+}
+
+.rates-page-slate .rp-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.rates-page-slate .rp-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.rates-page-slate .rp-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Alerta de error */
+.rates-page-slate .rp-alert-error {
+  background-color: var(--rp-error-bg);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: var(--rp-error-text);
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  margin: 0 0 1.25rem 0;
+}
+
+/* Tabla de tarifas */
+.rates-page-slate .rp-table-card {
+  background-color: var(--rp-bg-mid);
+  border: 1px solid var(--rp-border-card);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
+}
+
+.rates-page-slate .rp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rates-page-slate .rp-table thead th {
+  background-color: rgba(2, 6, 23, 0.45);
+  color: var(--rp-text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: left;
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid var(--rp-border-card);
+}
+
+.rates-page-slate .rp-table thead th.num {
+  text-align: right;
+}
+
+.rates-page-slate .rp-table tbody tr {
+  border-bottom: 1px solid var(--rp-border-card);
+  transition: background-color 0.18s ease;
+}
+
+.rates-page-slate .rp-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.rates-page-slate .rp-table tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.55);
+}
+
+.rates-page-slate .rp-table tbody td {
+  padding: 0.95rem 1.25rem;
+  font-size: 0.92rem;
+  color: var(--rp-text-main);
+  vertical-align: middle;
+}
+
+.rates-page-slate .rp-table tbody td.num {
+  text-align: right;
+}
+
+.rates-page-slate .rp-empty-row {
+  text-align: center;
+  color: var(--rp-text-muted);
+  padding: 2rem 1.25rem !important;
+}
+
+.rates-page-slate .rp-rate-amount {
+  color: var(--rp-text-pure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rates-page-slate .rp-pill-active {
+  display: inline-block;
+  background-color: var(--rp-success-bg);
+  color: var(--rp-success-text);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 0.22rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.rates-page-slate .rp-pill-inactive {
+  display: inline-block;
+  background-color: rgba(51, 65, 85, 0.45);
+  color: var(--rp-text-muted);
+  border: 1px solid var(--rp-border-card);
+  padding: 0.22rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.rates-page-slate .rp-delete-btn {
+  background-color: transparent;
+  border: 1px solid var(--rp-border-input);
+  color: var(--rp-text-label);
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rates-page-slate .rp-delete-btn:hover {
+  background-color: var(--rp-error-bg);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: var(--rp-error-text);
+}
+
+/* ===== Responsivo Tablet y Celular (<= 820px) ===== */
+@media (max-width: 820px) {
+  .rates-page-slate {
+    padding: 1.25rem 1rem;
+  }
+
+  .rates-page-slate .rp-selector-group {
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  .rates-page-slate .rp-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rates-page-slate .rp-btn-primary {
+    width: 100%;
+    padding: 0.72rem 1rem;
+  }
+
+  .rates-page-slate .rp-table-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .rates-page-slate .rp-table,
+  .rates-page-slate .rp-table tbody,
+  .rates-page-slate .rp-table tr,
+  .rates-page-slate .rp-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .rates-page-slate .rp-table thead {
+    display: none;
+  }
+
+  .rates-page-slate .rp-table tbody tr {
+    background-color: var(--rp-bg-mid);
+    border: 1px solid var(--rp-border-card);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.9rem;
+    box-shadow: 0 10px 20px -5px rgba(2, 6, 23, 0.55);
+  }
+
+  .rates-page-slate .rp-table tbody td {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .rates-page-slate .rp-table tbody td:first-child {
+    padding-top: 0;
+  }
+
+  .rates-page-slate .rp-table tbody td:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+    padding-top: 0.8rem;
+  }
+
+  .rates-page-slate .rp-table tbody td[data-label]::before {
+    content: attr(data-label);
+    color: var(--rp-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .rates-page-slate .rp-delete-btn {
+    width: 100%;
+    padding: 0.6rem 1rem;
+  }
+}
