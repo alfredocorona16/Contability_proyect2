@@ -16,7 +16,7 @@ import psutil
 import win32gui
 import win32process
 
-from classification_engine import (
+from classification_enginine import (
     ActivityEvent,
     ClassificationResult,
     ClientProfile,
