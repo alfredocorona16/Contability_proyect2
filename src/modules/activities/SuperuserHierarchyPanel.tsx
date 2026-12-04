@@ -1,13 +1,29 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { collection, doc, getDocs, query, updateDoc, where } from "firebase/firestore";
 import { db } from "../../firebase/config";
 
+interface RawUserDoc {
+  name?: string;
+  fullName?: string;
+  displayName?: string;
+  email?: string;
+  role?: string;
+  userRole?: string;
+  roles?: string[];
+  active?: boolean;
+  isActive?: boolean;
+  assignedAdminId?: string | null;
+  adminId?: string | null;
+}
+
 interface UserRecord {
   id: string;
-  name?: string;
+  name: string;
   email?: string;
-  role: "SUPERUSER" | "SUPERVISOR" | "ADMIN" | "OPERATOR" | string;
-  assignedAdminId?: string | null;
+  role: string;
+  rawRole: string;
+  active: boolean;
+  assignedAdminId: string | null;
 }
 
 interface ActivityRecord {
@@ -21,6 +37,59 @@ interface ActivityRecord {
   clientId?: string | null;
   process?: string | null;
   processes?: string[] | null;
+}
+
+function normalizeText(value?: string): string {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase();
+}
+
+function resolveCanonicalRole(data: RawUserDoc): { canonical: string; raw: string } {
+  const candidates = [
+    data.role,
+    data.userRole,
+    ...(Array.isArray(data.roles) ? data.roles : []),
+  ].filter(Boolean) as string[];
+
+  const raw = candidates[0] || "";
+  const upperCandidates = candidates.map(normalizeText);
+
+  if (
+    upperCandidates.some((r) =>
+      ["ADMIN", "ADMINISTRADOR", "ADMIN_GENERAL", "ADMINISTRATOR"].includes(r)
+    )
+  ) {
+    return { canonical: "ADMIN", raw };
+  }
+
+  if (
+    upperCandidates.some((r) =>
+      ["SUPERUSER", "SUPER_USER", "SUPERADMIN", "SUPER_ADMIN"].includes(r)
+    )
+  ) {
+    return { canonical: "SUPERUSER", raw };
+  }
+
+  if (
+    upperCandidates.some((r) =>
+      ["SUPERVISOR", "SUPERVISORA"].includes(r)
+    )
+  ) {
+    return { canonical: "SUPERVISOR", raw };
+  }
+
+  if (
+    upperCandidates.some((r) =>
+      ["OPERATOR", "OPERADOR", "OPERADORA", "COLABORADOR", "COLABORADORA", "USER"].includes(r)
+    )
+  ) {
+    return { canonical: "OPERATOR", raw };
+  }
+
+  return { canonical: normalizeText(raw) || "SIN_ROL", raw };
 }
 
 function formatDuration(seconds: number): string {
@@ -47,8 +116,10 @@ function formatStartDate(startTime?: number): string {
 }
 
 export const SuperuserHierarchyPanel: React.FC = () => {
+  const [allUsers, setAllUsers] = useState<UserRecord[]>([]);
   const [admins, setAdmins] = useState<UserRecord[]>([]);
   const [operators, setOperators] = useState<UserRecord[]>([]);
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -62,29 +133,52 @@ export const SuperuserHierarchyPanel: React.FC = () => {
     setErrorMsg(null);
     try {
       const snap = await getDocs(collection(db, "users"));
+      const combined: UserRecord[] = [];
       const adminList: UserRecord[] = [];
       const opList: UserRecord[] = [];
 
       snap.forEach((d) => {
-        const data = d.data() as Omit<UserRecord, "id">;
-        const normalizedRole = String(data.role || "").trim().toUpperCase();
-        const record: UserRecord = { id: d.id, ...data, role: normalizedRole };
-        if (normalizedRole === "ADMIN") adminList.push(record);
-        if (normalizedRole === "OPERATOR") opList.push(record);
+        const data = d.data() as RawUserDoc;
+        const { canonical, raw } = resolveCanonicalRole(data);
+        const displayName =
+          data.name || data.fullName || data.displayName || data.email || d.id;
+        const isActive =
+          typeof data.active === "boolean"
+            ? data.active
+            : typeof data.isActive === "boolean"
+              ? data.isActive
+              : true;
+
+        const record: UserRecord = {
+          id: d.id,
+          name: displayName,
+          email: data.email,
+          role: canonical,
+          rawRole: raw,
+          active: isActive,
+          assignedAdminId: data.assignedAdminId ?? data.adminId ?? null,
+        };
+
+        combined.push(record);
+        if (canonical === "ADMIN") adminList.push(record);
+        if (canonical === "OPERATOR") opList.push(record);
       });
 
-      adminList.sort((a, b) =>
-        (a.name || a.email || a.id).localeCompare(b.name || b.email || b.id, "es")
-      );
-      opList.sort((a, b) =>
-        (a.name || a.email || a.id).localeCompare(b.name || b.email || b.id, "es")
-      );
+      const byLabel = (a: UserRecord, b: UserRecord) =>
+        a.name.localeCompare(b.name, "es", { sensitivity: "base" });
 
+      combined.sort(byLabel);
+      adminList.sort(byLabel);
+      opList.sort(byLabel);
+
+      setAllUsers(combined);
       setAdmins(adminList);
       setOperators(opList);
     } catch (err) {
       console.error("Error al cargar usuarios:", err);
-      setErrorMsg("No se pudieron cargar los administradores y colaboradores.");
+      setErrorMsg(
+        "No se pudieron cargar los usuarios desde Firestore. Revisa permisos o conexión."
+      );
     } finally {
       setLoadingUsers(false);
     }
@@ -93,6 +187,28 @@ export const SuperuserHierarchyPanel: React.FC = () => {
   useEffect(() => {
     void loadUsers();
   }, []);
+
+  const filteredAdmins = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return admins;
+    return admins.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        (a.email || "").toLowerCase().includes(q) ||
+        a.id.toLowerCase().includes(q)
+    );
+  }, [admins, searchTerm]);
+
+  const filteredOperators = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return operators;
+    return operators.filter(
+      (o) =>
+        o.name.toLowerCase().includes(q) ||
+        (o.email || "").toLowerCase().includes(q) ||
+        o.id.toLowerCase().includes(q)
+    );
+  }, [operators, searchTerm]);
 
   const handleAssignAdmin = async (operatorId: string, newAdminId: string) => {
     setSavingId(operatorId);
@@ -143,17 +259,21 @@ export const SuperuserHierarchyPanel: React.FC = () => {
   };
 
   if (selectedUser) {
-    const totalSeconds = activities.reduce((acc, act) => acc + (Number(act.duration) || 0), 0);
+    const totalSeconds = activities.reduce(
+      (acc, act) => acc + (Number(act.duration) || 0),
+      0
+    );
 
     return (
       <div className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold">
-              Historial de: {selectedUser.name || selectedUser.email || selectedUser.id}
+              Historial de: {selectedUser.name}
             </h2>
             <p className="text-sm opacity-75">
-              {activities.length} registro(s) · Tiempo acumulado: {formatDuration(totalSeconds)}
+              {activities.length} registro(s) · Tiempo acumulado:{" "}
+              {formatDuration(totalSeconds)}
             </p>
           </div>
           <button
@@ -198,14 +318,17 @@ export const SuperuserHierarchyPanel: React.FC = () => {
                       : "";
                   return (
                     <tr key={act.id} className="border-b border-slate-800">
-                      <td className="p-3 whitespace-nowrap">{formatStartDate(act.startTime)}</td>
+                      <td className="p-3 whitespace-nowrap">
+                        {formatStartDate(act.startTime)}
+                      </td>
                       <td className="p-3">{act.title || "Sin título"}</td>
                       <td className="p-3">{act.domain || act.source || "—"}</td>
                       <td className="p-3">
                         {act.process ? `${act.process}${extraProcesses}` : "—"}
                       </td>
                       <td className="p-3 text-right whitespace-nowrap">
-                        {formatDuration(secs)} <span className="opacity-65">({secs}s)</span>
+                        {formatDuration(secs)}{" "}
+                        <span className="opacity-65">({secs}s)</span>
                       </td>
                     </tr>
                   );
@@ -227,11 +350,32 @@ export const SuperuserHierarchyPanel: React.FC = () => {
 
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold">Administradores y Colaboradores</h2>
-        <p className="text-sm opacity-75">
-          Visualiza a todos los administradores, asigna colaboradores y consulta cualquier historial.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Administradores y Colaboradores</h2>
+          <p className="text-sm opacity-75">
+            Visualiza a todos los administradores ({admins.length}), asigna
+            colaboradores ({operators.length}) y consulta cualquier historial.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por nombre o correo..."
+            className="px-3 py-1.5 rounded bg-slate-800 border border-slate-600 text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => void loadUsers()}
+            disabled={loadingUsers}
+            className="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-sm"
+          >
+            {loadingUsers ? "Actualizando..." : "Actualizar"}
+          </button>
+        </div>
       </div>
 
       {errorMsg && (
@@ -245,20 +389,34 @@ export const SuperuserHierarchyPanel: React.FC = () => {
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            {admins.map((admin) => {
-              const team = operators.filter((op) => op.assignedAdminId === admin.id);
+            {filteredAdmins.map((admin) => {
+              const team = operators.filter(
+                (op) => op.assignedAdminId === admin.id
+              );
               return (
-                <div key={admin.id} className="p-4 rounded border border-slate-700 space-y-3">
+                <div
+                  key={admin.id}
+                  className="p-4 rounded border border-slate-700 space-y-3"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold">{admin.name || admin.email || admin.id}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold">{admin.name}</p>
+                        {!admin.active && (
+                          <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                            Inactivo
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs opacity-70">
-                        Administrador ({team.length} colaborador{team.length === 1 ? "" : "es"})
+                        {admin.email ? `${admin.email} · ` : ""}
+                        Administrador ({team.length} colaborador
+                        {team.length === 1 ? "" : "es"})
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleViewHistory(admin)}
+                      onClick={() => void handleViewHistory(admin)}
                       className="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white text-sm"
                     >
                       Ver historial
@@ -271,10 +429,10 @@ export const SuperuserHierarchyPanel: React.FC = () => {
                         key={op.id}
                         className="flex items-center justify-between text-sm border-t border-slate-800 pt-2"
                       >
-                        <span>{op.name || op.email || op.id}</span>
+                        <span>{op.name}</span>
                         <button
                           type="button"
-                          onClick={() => handleViewHistory(op)}
+                          onClick={() => void handleViewHistory(op)}
                           className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs"
                         >
                           Ver historial
@@ -282,26 +440,49 @@ export const SuperuserHierarchyPanel: React.FC = () => {
                       </li>
                     ))}
                     {team.length === 0 && (
-                      <li className="text-xs opacity-60">Sin colaboradores asignados</li>
+                      <li className="text-xs opacity-60">
+                        Sin colaboradores asignados
+                      </li>
                     )}
                   </ul>
                 </div>
               );
             })}
-            {admins.length === 0 && (
-              <p className="text-sm opacity-70">No hay administradores registrados.</p>
+
+            {filteredAdmins.length === 0 && (
+              <div className="p-4 rounded border border-slate-700 md:col-span-2 space-y-2">
+                <p className="text-sm opacity-80">
+                  No se encontraron administradores con rol normalizado{" "}
+                  <code>ADMIN</code>.
+                </p>
+                {allUsers.length > 0 && (
+                  <p className="text-xs opacity-65">
+                    Usuarios encontrados en <code>users</code> ({allUsers.length}):{" "}
+                    {allUsers
+                      .map((u) => `${u.name} [${u.rawRole || u.role}]`)
+                      .join(", ")}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
           <div className="p-4 rounded border border-slate-700 space-y-3">
-            <h3 className="font-semibold">Asignar colaboradores a administradores</h3>
+            <h3 className="font-semibold">
+              Asignar colaboradores a administradores
+            </h3>
             <div className="space-y-2">
-              {operators.map((op) => (
+              {filteredOperators.map((op) => (
                 <div
                   key={op.id}
                   className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2"
                 >
-                  <span className="text-sm">{op.name || op.email || op.id}</span>
+                  <div className="text-sm">
+                    <span>{op.name}</span>
+                    {op.email && (
+                      <span className="text-xs opacity-65 ml-2">({op.email})</span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
                     {savedId === op.id && (
                       <span className="text-xs text-emerald-400">Guardado</span>
@@ -309,21 +490,25 @@ export const SuperuserHierarchyPanel: React.FC = () => {
                     <select
                       value={op.assignedAdminId || ""}
                       disabled={savingId === op.id}
-                      onChange={(e) => handleAssignAdmin(op.id, e.target.value)}
+                      onChange={(e) =>
+                        void handleAssignAdmin(op.id, e.target.value)
+                      }
                       className="px-3 py-1.5 rounded bg-slate-800 border border-slate-600 text-sm"
                     >
                       <option value="">Sin asignar</option>
                       {admins.map((adm) => (
                         <option key={adm.id} value={adm.id}>
-                          {adm.name || adm.email || adm.id}
+                          {adm.name}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
               ))}
-              {operators.length === 0 && (
-                <p className="text-sm opacity-70">No hay colaboradores registrados.</p>
+              {filteredOperators.length === 0 && (
+                <p className="text-sm opacity-70">
+                  No hay colaboradores registrados.
+                </p>
               )}
             </div>
           </div>
