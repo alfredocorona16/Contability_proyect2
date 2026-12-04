@@ -6,6 +6,7 @@ import { usersService } from '../users/usersService'
 import { useAuth, homeRouteForRole } from '../../hooks/useAuth'
 import { can } from '../../services/permissions'
 import { Project, ProjectStatus, Client, AppUser } from '../../models'
+import './ProjectsPage.css'
 
 const emptyForm = {
   clientId: '', name: '', description: '', status: 'PLANNED' as ProjectStatus,
@@ -52,46 +53,182 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="module-page">
-      <h1>Proyectos</h1>
+    <div className="projects-page-slate slate-full-page">
+      <div className="pj-container">
+        <div className="pj-header">
+          <div>
+            <h1 className="pj-title">Proyectos</h1>
+            <p className="pj-subtitle">Administra los proyectos por cliente, supervisor, estado y fechas</p>
+          </div>
+          <span className="pj-count-badge">
+            {projects.length} {projects.length === 1 ? 'proyecto' : 'proyectos'}
+          </span>
+        </div>
 
-      {canEdit && <form className="inline-form form-grid" onSubmit={handleSubmit}>
-        <select value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })} required>
-          <option value="">Cliente…</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <input placeholder="Nombre del proyecto" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-        <input placeholder="Descripción" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-        <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
-          {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select value={form.supervisorId} onChange={(e) => setForm({ ...form, supervisorId: e.target.value })}>
-          <option value="">Supervisor…</option>
-          {supervisors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        <input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-        <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
-        <button type="submit">{editingId ? 'Guardar' : 'Crear proyecto'}</button>
-        {editingId && <button type="button" onClick={resetForm}>Cancelar</button>}
-      </form>}
+        {canEdit && (
+          <form className={'pj-form-card' + (editingId ? ' is-editing' : '')} onSubmit={handleSubmit}>
+            <span className="pj-form-label-header">
+              {editingId ? 'Editando proyecto' : 'Nuevo proyecto'}
+            </span>
 
-      {loading ? <p>Cargando…</p> : (
-        <table className="data-table">
-          <thead><tr><th>Proyecto</th><th>Cliente</th><th>Supervisor</th><th>Estado</th><th>Fechas</th><th></th></tr></thead>
-          <tbody>
-            {projects.map((p) => (
-              <tr key={p.id}>
-                <td><Link to={`${base}/projects/${p.id}`}>{p.name}</Link><br /><small>{p.description}</small></td>
-                <td>{clientName(p.clientId)}</td>
-                <td>{supervisorName(p.supervisorId)}</td>
-                <td><span className={'status-pill status-' + p.status.toLowerCase()}>{STATUS_LABEL[p.status]}</span></td>
-                <td><small>{p.startDate} → {p.endDate}</small></td>
-                <td className="row-actions">{canEdit && <button onClick={() => handleEdit(p)}>Editar</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+            <div className="pj-form-grid">
+              <label className="pj-field">
+                <span className="pj-label">Cliente *</span>
+                <select
+                  className="pj-select"
+                  value={form.clientId}
+                  onChange={(e) => setForm({ ...form, clientId: e.target.value })}
+                  required
+                >
+                  <option value="">Cliente…</option>
+                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+
+              <label className="pj-field">
+                <span className="pj-label">Nombre del proyecto *</span>
+                <input
+                  className="pj-input"
+                  placeholder="Nombre del proyecto"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+              </label>
+
+              <label className="pj-field span-2">
+                <span className="pj-label">Descripción</span>
+                <input
+                  className="pj-input"
+                  placeholder="Descripción breve del alcance"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </label>
+
+              <label className="pj-field">
+                <span className="pj-label">Estado</span>
+                <select
+                  className="pj-select"
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}
+                >
+                  {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+
+              <label className="pj-field">
+                <span className="pj-label">Supervisor</span>
+                <select
+                  className="pj-select"
+                  value={form.supervisorId}
+                  onChange={(e) => setForm({ ...form, supervisorId: e.target.value })}
+                >
+                  <option value="">Supervisor…</option>
+                  {supervisors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </label>
+
+              <label className="pj-field">
+                <span className="pj-label">Fecha de inicio</span>
+                <input
+                  className="pj-input"
+                  type="date"
+                  value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                />
+              </label>
+
+              <label className="pj-field">
+                <span className="pj-label">Fecha de fin</span>
+                <input
+                  className="pj-input"
+                  type="date"
+                  value={form.endDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                />
+              </label>
+
+              <div className="pj-form-actions">
+                <button type="submit" className="pj-btn-primary">
+                  {editingId ? 'Guardar cambios' : 'Crear proyecto'}
+                </button>
+                {editingId && (
+                  <button type="button" className="pj-btn-ghost" onClick={resetForm}>
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+        )}
+
+        {loading ? (
+          <p className="pj-loading">Cargando…</p>
+        ) : (
+          <div className="pj-table-card">
+            <table className="pj-table">
+              <thead>
+                <tr>
+                  <th>Proyecto</th>
+                  <th>Cliente</th>
+                  <th>Supervisor</th>
+                  <th>Estado</th>
+                  <th>Fechas</th>
+                  <th style={{ textAlign: 'right' }}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projects.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="pj-empty-row">
+                      No hay proyectos registrados todavía.
+                    </td>
+                  </tr>
+                )}
+                {projects.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <Link className="pj-project-link" to={`${base}/projects/${p.id}`}>
+                        {p.name}
+                      </Link>
+                      {p.description && <small className="pj-project-desc">{p.description}</small>}
+                    </td>
+                    <td data-label="Cliente">
+                      <span className="pj-meta-text">{clientName(p.clientId)}</span>
+                    </td>
+                    <td data-label="Supervisor">
+                      <span className="pj-meta-text">{supervisorName(p.supervisorId)}</span>
+                    </td>
+                    <td data-label="Estado">
+                      <span className={'pj-status-pill status-' + p.status.toLowerCase()}>
+                        <span className="pj-status-dot" />
+                        {STATUS_LABEL[p.status]}
+                      </span>
+                    </td>
+                    <td data-label="Fechas">
+                      <span className="pj-dates-text">
+                        {p.startDate || p.endDate
+                          ? `${p.startDate || 'Sin inicio'} → ${p.endDate || 'Sin fin'}`
+                          : '—'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="pj-row-actions">
+                        {canEdit && (
+                          <button type="button" className="pj-edit-btn" onClick={() => handleEdit(p)}>
+                            Editar
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
