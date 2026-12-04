@@ -102,114 +102,6 @@
   margin: 0.75rem 0 1.25rem 0;
 }
 
-/* Integración oscura para CallSimulatorBar y CallSummaryTable */
-.time-tracker-slate .tt-calls-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
-  margin-bottom: 1.35rem;
-}
-
-.time-tracker-slate .tt-calls-wrapper > div,
-.time-tracker-slate .tt-calls-wrapper > section {
-  background-color: var(--tt-bg-mid) !important;
-  border: 1px solid var(--tt-border-card) !important;
-  border-radius: 14px !important;
-  padding: 1.25rem 1.45rem !important;
-  color: var(--tt-text-main) !important;
-  box-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper div[style*="background"] {
-  background-color: transparent !important;
-  border-color: var(--tt-border-card) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper h2,
-.time-tracker-slate .tt-calls-wrapper h3,
-.time-tracker-slate .tt-calls-wrapper strong {
-  color: var(--tt-text-pure) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper span,
-.time-tracker-slate .tt-calls-wrapper label,
-.time-tracker-slate .tt-calls-wrapper p {
-  color: var(--tt-text-label) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper select,
-.time-tracker-slate .tt-calls-wrapper input {
-  background-color: var(--tt-bg-top) !important;
-  border: 1px solid var(--tt-border-input) !important;
-  color: var(--tt-text-main) !important;
-  border-radius: 9px !important;
-  padding: 0.56rem 0.85rem !important;
-  font-size: 0.86rem !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper select:focus,
-.time-tracker-slate .tt-calls-wrapper input:focus {
-  outline: none !important;
-  border-color: var(--tt-accent) !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper button {
-  background: linear-gradient(135deg, var(--tt-btn-start) 0%, var(--tt-btn-end) 100%) !important;
-  color: var(--tt-text-pure) !important;
-  border: none !important;
-  border-radius: 9px !important;
-  padding: 0.58rem 1.1rem !important;
-  font-size: 0.85rem !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper button:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.time-tracker-slate .tt-calls-wrapper table {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  background-color: transparent !important;
-  margin-top: 0.75rem;
-}
-
-.time-tracker-slate .tt-calls-wrapper thead,
-.time-tracker-slate .tt-calls-wrapper thead tr {
-  background-color: #090E1A !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper th {
-  background-color: #090E1A !important;
-  color: var(--tt-text-muted) !important;
-  font-size: 0.72rem !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.06em !important;
-  padding: 0.85rem 0.9rem !important;
-  border-bottom: 1px solid var(--tt-border-card) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper tbody tr {
-  background-color: transparent !important;
-  border-bottom: 1px solid var(--tt-border-card) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper tbody tr:hover {
-  background-color: rgba(30, 41, 59, 0.55) !important;
-}
-
-.time-tracker-slate .tt-calls-wrapper td {
-  background-color: transparent !important;
-  color: var(--tt-text-main) !important;
-  font-size: 0.86rem !important;
-  padding: 0.8rem 0.9rem !important;
-  border-bottom: 1px solid var(--tt-border-card) !important;
-}
-
 /* Modal <dialog> de registro extemporáneo */
 .time-tracker-slate dialog.tt-dialog {
   width: min(34rem, 94vw);
@@ -274,7 +166,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.5rem;
 }
 
 .time-tracker-slate .tt-card {
@@ -523,7 +415,7 @@
   border: 1px solid var(--tt-border-card);
   border-radius: 14px;
   padding: 1rem 1.25rem;
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.5rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -588,124 +480,6 @@
   align-items: end;
 }
 
-/* Adaptación oscura de LateTimeInbox (Solicitudes de tiempo) */
-.time-tracker-slate .tt-inbox-wrapper {
-  margin-bottom: 1.5rem;
-}
-
-.time-tracker-slate .tt-inbox-wrapper h2 {
-  color: var(--tt-text-pure);
-  font-size: 1.18rem;
-  font-weight: 700;
-  margin: 0 0 0.9rem 0;
-}
-
-.time-tracker-slate .tt-inbox-wrapper .card,
-.time-tracker-slate .tt-inbox-wrapper article {
-  background-color: var(--tt-bg-mid);
-  border: 1px solid var(--tt-border-card);
-  border-radius: 14px;
-  padding: 1.25rem 1.45rem;
-  margin-bottom: 0.9rem;
-  color: var(--tt-text-main);
-  box-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
-}
-
-.time-tracker-slate .tt-inbox-wrapper h3 {
-  color: var(--tt-text-pure);
-  font-size: 1.02rem;
-  margin: 0 0 0.45rem 0;
-}
-
-.time-tracker-slate .tt-inbox-wrapper p {
-  color: var(--tt-text-label);
-  font-size: 0.88rem;
-  margin: 0.3rem 0;
-}
-
-.time-tracker-slate .tt-inbox-wrapper .muted {
-  color: var(--tt-text-muted);
-}
-
-.time-tracker-slate .tt-inbox-wrapper button {
-  background-color: var(--tt-bg-top);
-  border: 1px solid var(--tt-border-input);
-  color: var(--tt-text-label);
-  border-radius: 8px;
-  padding: 0.45rem 0.95rem;
-  font-size: 0.83rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-right: 0.5rem;
-  margin-top: 0.5rem;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
-}
-
-.time-tracker-slate .tt-inbox-wrapper button:hover {
-  border-color: var(--tt-accent);
-  color: var(--tt-accent-hover);
-  background-color: rgba(56, 189, 248, 0.1);
-}
-
-/* Sección Horas por colaborador */
-.time-tracker-slate .tt-team-card {
-  background-color: var(--tt-bg-mid);
-  border: 1px solid var(--tt-border-card);
-  border-radius: 14px;
-  padding: 1.35rem 1.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
-}
-
-.time-tracker-slate .tt-section-title {
-  color: var(--tt-text-pure);
-  font-size: 1.18rem;
-  font-weight: 700;
-  margin: 0 0 1rem 0;
-}
-
-.time-tracker-slate .tt-team-empty-row {
-  color: var(--tt-text-muted);
-  font-size: 0.9rem;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  margin: 0;
-}
-
-.time-tracker-slate .tt-team-details {
-  background-color: rgba(2, 6, 23, 0.42);
-  border: 1px solid var(--tt-border-card);
-  border-radius: 10px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.65rem;
-}
-
-.time-tracker-slate .tt-team-details summary {
-  color: var(--tt-text-pure);
-  font-weight: 600;
-  font-size: 0.92rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.time-tracker-slate .tt-team-details summary:hover {
-  color: var(--tt-accent);
-}
-
-.time-tracker-slate .tt-team-details ul {
-  list-style: none;
-  margin: 0.45rem 0 0 0;
-  padding-left: 1rem;
-  border-left: 1px solid rgba(56, 189, 248, 0.25);
-}
-
-.time-tracker-slate .tt-team-details li {
-  color: var(--tt-text-label);
-  font-size: 0.86rem;
-  line-height: 1.55;
-  margin-bottom: 0.2rem;
-}
-
 /* Tabla de historial de actividades con scroll interno y cabecera fija */
 .time-tracker-slate .tt-history-head {
   display: flex;
@@ -713,6 +487,13 @@
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 0.9rem;
+}
+
+.time-tracker-slate .tt-section-title {
+  color: var(--tt-text-pure);
+  font-size: 1.18rem;
+  font-weight: 700;
+  margin: 0 0 1rem 0;
 }
 
 .time-tracker-slate .tt-count-badge {
@@ -730,7 +511,7 @@
   background-color: var(--tt-bg-mid);
   border: 1px solid var(--tt-border-card);
   border-radius: 14px;
-  max-height: 460px;
+  max-height: 440px;
   overflow-y: auto;
   overflow-x: auto;
   box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
@@ -835,12 +616,316 @@
   color: var(--tt-text-muted);
   font-size: 0.82rem;
   line-height: 1.5;
-  margin: 1rem 0 0 0;
+  margin: 0.85rem 0 1.75rem 0;
+}
+
+/* Grid de 2 columnas para Solicitudes de tiempo + Horas por colaborador */
+.time-tracker-slate .tt-secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  align-items: start;
+}
+
+.time-tracker-slate .tt-secondary-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+/* Adaptación oscura de LateTimeInbox (Solicitudes de tiempo) con scroll interno */
+.time-tracker-slate .tt-inbox-wrapper {
+  background-color: var(--tt-bg-mid);
+  border: 1px solid var(--tt-border-card);
+  border-radius: 14px;
+  padding: 1.35rem 1.45rem;
+  max-height: 440px;
+  overflow-y: auto;
+  box-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0F172A;
+}
+
+.time-tracker-slate .tt-inbox-wrapper h2 {
+  color: var(--tt-text-pure);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 1rem 0;
+}
+
+.time-tracker-slate .tt-inbox-wrapper .card,
+.time-tracker-slate .tt-inbox-wrapper article {
+  background-color: rgba(2, 6, 23, 0.45);
+  border: 1px solid var(--tt-border-card);
+  border-radius: 12px;
+  padding: 1.05rem 1.2rem;
+  margin-bottom: 0.8rem;
+  color: var(--tt-text-main);
+}
+
+.time-tracker-slate .tt-inbox-wrapper .card:last-child,
+.time-tracker-slate .tt-inbox-wrapper article:last-child {
+  margin-bottom: 0;
+}
+
+.time-tracker-slate .tt-inbox-wrapper h3 {
+  color: var(--tt-text-pure);
+  font-size: 0.98rem;
+  margin: 0 0 0.4rem 0;
+}
+
+.time-tracker-slate .tt-inbox-wrapper p {
+  color: var(--tt-text-label);
+  font-size: 0.85rem;
+  margin: 0.25rem 0;
+}
+
+.time-tracker-slate .tt-inbox-wrapper .muted {
+  color: var(--tt-text-muted);
+}
+
+.time-tracker-slate .tt-inbox-wrapper button {
+  background-color: var(--tt-bg-top);
+  border: 1px solid var(--tt-border-input);
+  color: var(--tt-text-label);
+  border-radius: 8px;
+  padding: 0.42rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 0.5rem;
+  margin-top: 0.5rem;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.time-tracker-slate .tt-inbox-wrapper button:hover {
+  border-color: var(--tt-accent);
+  color: var(--tt-accent-hover);
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+/* Sección Horas por colaborador con scroll interno */
+.time-tracker-slate .tt-team-card {
+  background-color: var(--tt-bg-mid);
+  border: 1px solid var(--tt-border-card);
+  border-radius: 14px;
+  padding: 1.35rem 1.45rem;
+  max-height: 440px;
+  overflow-y: auto;
+  box-shadow: 0 12px 24px -8px rgba(2, 6, 23, 0.6);
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0F172A;
+}
+
+.time-tracker-slate .tt-team-empty-row {
+  color: var(--tt-text-muted);
+  font-size: 0.88rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin: 0;
+}
+
+.time-tracker-slate .tt-team-empty-row:last-child {
+  border-bottom: none;
+}
+
+.time-tracker-slate .tt-team-details {
+  background-color: rgba(2, 6, 23, 0.45);
+  border: 1px solid var(--tt-border-card);
+  border-radius: 10px;
+  padding: 0.7rem 0.95rem;
+  margin: 0.45rem 0;
+}
+
+.time-tracker-slate .tt-team-details summary {
+  color: var(--tt-text-pure);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.time-tracker-slate .tt-team-details summary:hover {
+  color: var(--tt-accent);
+}
+
+.time-tracker-slate .tt-team-details ul {
+  list-style: none;
+  margin: 0.45rem 0 0 0;
+  padding-left: 1rem;
+  border-left: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.time-tracker-slate .tt-team-details li {
+  color: var(--tt-text-label);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin-bottom: 0.2rem;
+}
+
+/* Integración oscura para CallSimulatorBar, CallSummaryTable, InactivityTable y DailyReconciliationTray */
+.time-tracker-slate .tt-extra-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.time-tracker-slate .tt-extra-modules > div,
+.time-tracker-slate .tt-extra-modules > section,
+.time-tracker-slate .tt-extra-modules .card {
+  background-color: var(--tt-bg-mid) !important;
+  border: 1px solid var(--tt-border-card) !important;
+  border-radius: 14px !important;
+  padding: 1.35rem 1.5rem !important;
+  color: var(--tt-text-main) !important;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65) !important;
+}
+
+.time-tracker-slate .tt-extra-modules div[style*="background"],
+.time-tracker-slate .tt-extra-modules section[style*="background"],
+.time-tracker-slate .tt-extra-modules article[style*="background"] {
+  background-color: rgba(2, 6, 23, 0.45) !important;
+  border-color: var(--tt-border-card) !important;
+}
+
+.time-tracker-slate .tt-extra-modules h1,
+.time-tracker-slate .tt-extra-modules h2,
+.time-tracker-slate .tt-extra-modules h3,
+.time-tracker-slate .tt-extra-modules strong {
+  color: var(--tt-text-pure) !important;
+}
+
+.time-tracker-slate .tt-extra-modules span,
+.time-tracker-slate .tt-extra-modules label,
+.time-tracker-slate .tt-extra-modules p,
+.time-tracker-slate .tt-extra-modules small {
+  color: var(--tt-text-label) !important;
+}
+
+.time-tracker-slate .tt-extra-modules select,
+.time-tracker-slate .tt-extra-modules input {
+  background-color: var(--tt-bg-top) !important;
+  border: 1px solid var(--tt-border-input) !important;
+  color: var(--tt-text-main) !important;
+  border-radius: 9px !important;
+  padding: 0.54rem 0.85rem !important;
+  font-size: 0.86rem !important;
+}
+
+.time-tracker-slate .tt-extra-modules select:focus,
+.time-tracker-slate .tt-extra-modules input:focus {
+  outline: none !important;
+  border-color: var(--tt-accent) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16) !important;
+}
+
+.time-tracker-slate .tt-extra-modules button {
+  background-color: var(--tt-bg-top) !important;
+  border: 1px solid var(--tt-border-input) !important;
+  color: var(--tt-text-pure) !important;
+  border-radius: 8px !important;
+  padding: 0.46rem 0.92rem !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: border-color 0.18s ease, background-color 0.18s ease !important;
+}
+
+.time-tracker-slate .tt-extra-modules button:hover:not(:disabled) {
+  border-color: var(--tt-accent) !important;
+  background-color: rgba(56, 189, 248, 0.14) !important;
+}
+
+.time-tracker-slate .tt-extra-modules button[style*="#dc2626"],
+.time-tracker-slate .tt-extra-modules button[style*="ef4444"],
+.time-tracker-slate .tt-extra-modules button[style*="rgb(220, 38, 38)"],
+.time-tracker-slate .tt-extra-modules button[style*="rgb(239, 68, 68)"] {
+  background-color: rgba(220, 38, 38, 0.85) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+}
+
+.time-tracker-slate .tt-extra-modules button[style*="#2563eb"],
+.time-tracker-slate .tt-extra-modules button[style*="#0284c7"],
+.time-tracker-slate .tt-extra-modules button[style*="#0f172a"],
+.time-tracker-slate .tt-extra-modules button[style*="rgb(37, 99, 235)"],
+.time-tracker-slate .tt-extra-modules button[style*="rgb(15, 23, 42)"] {
+  background: linear-gradient(135deg, var(--tt-btn-start) 0%, var(--tt-btn-end) 100%) !important;
+  border: none !important;
+}
+
+.time-tracker-slate .tt-extra-modules table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background-color: transparent !important;
+  margin-top: 0.75rem;
+}
+
+.time-tracker-slate .tt-extra-modules thead,
+.time-tracker-slate .tt-extra-modules thead tr {
+  background-color: #090E1A !important;
+}
+
+.time-tracker-slate .tt-extra-modules th {
+  background-color: #090E1A !important;
+  color: var(--tt-text-muted) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  padding: 0.85rem 0.9rem !important;
+  border-bottom: 1px solid var(--tt-border-card) !important;
+  white-space: nowrap;
+}
+
+.time-tracker-slate .tt-extra-modules tbody tr {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--tt-border-card) !important;
+}
+
+.time-tracker-slate .tt-extra-modules tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.55) !important;
+}
+
+.time-tracker-slate .tt-extra-modules td {
+  background-color: transparent !important;
+  color: var(--tt-text-main) !important;
+  font-size: 0.86rem !important;
+  padding: 0.8rem 0.9rem !important;
+  border-bottom: 1px solid var(--tt-border-card) !important;
+}
+
+.time-tracker-slate .tt-extra-modules td span[style*="background"],
+.time-tracker-slate .tt-extra-modules .pill {
+  background-color: rgba(56, 189, 248, 0.14) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  color: var(--tt-accent-hover) !important;
+}
+
+/* Scrollbar uniforme en paneles secundarios */
+.time-tracker-slate .tt-inbox-wrapper::-webkit-scrollbar,
+.time-tracker-slate .tt-team-card::-webkit-scrollbar {
+  width: 7px;
+}
+
+.time-tracker-slate .tt-inbox-wrapper::-webkit-scrollbar-track,
+.time-tracker-slate .tt-team-card::-webkit-scrollbar-track {
+  background: #0F172A;
+}
+
+.time-tracker-slate .tt-inbox-wrapper::-webkit-scrollbar-thumb,
+.time-tracker-slate .tt-team-card::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 9999px;
+}
+
+.time-tracker-slate .tt-inbox-wrapper::-webkit-scrollbar-thumb:hover,
+.time-tracker-slate .tt-team-card::-webkit-scrollbar-thumb:hover {
+  background-color: var(--tt-accent);
 }
 
 /* ===== Responsivo Tablet (<= 1060px) ===== */
 @media (max-width: 1060px) {
-  .time-tracker-slate .tt-top-grid {
+  .time-tracker-slate .tt-top-grid,
+  .time-tracker-slate .tt-secondary-grid {
     grid-template-columns: 1fr;
   }
 

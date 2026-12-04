@@ -468,7 +468,7 @@ export default function AppLayout() {
       <aside className={`sidebar sidebar-slate ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
           <img
-            src="/logo.png"
+            src="/logo-nuevo.svg"
             alt="Logo"
             className="sidebar-logo"
             onError={hideBrokenLogo}
