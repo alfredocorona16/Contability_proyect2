@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { where } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDocs,
+  updateDoc,
+  where
+} from 'firebase/firestore'
+import { db } from '../../firebase/config'
 import { activitiesService } from './activitiesService'
 import { trackedAppsService } from './trackedAppsService'
 import { appNameOf } from './appName'
@@ -21,6 +28,14 @@ const SEGMENT_COLORS = [
   '#64748b', // Gris pizarra
 ]
 
+interface HierarchyUser {
+  id: string
+  name?: string
+  email?: string
+  role?: 'SUPERUSER' | 'ADMIN' | 'OPERATOR' | string
+  assignedAdminId?: string | null
+}
+
 function resolveAppLabel(activity: Activity, apps: TrackedApp[]): string {
   const target = activity.domain || activity.source || 'otros'
   const mapped = appNameOf(target, apps)
@@ -28,8 +43,23 @@ function resolveAppLabel(activity: Activity, apps: TrackedApp[]): string {
   return target
 }
 
-export default function ActivityHistoryPage() {
-  const { profile } = useAuth()
+interface ActivityDetailViewProps {
+  targetUserId: string
+  targetLabel: string
+  subtitle: string
+  onBack?: () => void
+  backLabel?: string
+  allowActions?: boolean
+}
+
+function ActivityDetailView({
+  targetUserId,
+  targetLabel,
+  subtitle,
+  onBack,
+  backLabel = 'Volver',
+  allowActions = true,
+}: ActivityDetailViewProps) {
   const [all, setAll] = useState<Activity[]>([])
   const [apps, setApps] = useState<TrackedApp[]>([])
   const [suggestions, setSuggestions] = useState<TimeSuggestion[]>([])
@@ -41,13 +71,22 @@ export default function ActivityHistoryPage() {
 
   useEffect(() => trackedAppsService.subscribe(setApps), [])
 
-  // Las reglas solo dejan leer lo propio: las consultas SIEMPRE filtran por userId.
   useEffect(() => {
-    if (!profile) return
-    const u1 = activitiesService.subscribe((items) => { setAll(items); setLoading(false) }, [where('userId', '==', profile.id)])
-    const u2 = timeSuggestionsService.subscribe(setSuggestions, [where('userId', '==', profile.id)])
-    return () => { u1(); u2() }
-  }, [profile?.id])
+    if (!targetUserId) return
+    setLoading(true)
+    const u1 = activitiesService.subscribe(
+      (items) => {
+        setAll(items)
+        setLoading(false)
+      },
+      [where('userId', '==', targetUserId)]
+    )
+    const u2 = timeSuggestionsService.subscribe(setSuggestions, [where('userId', '==', targetUserId)])
+    return () => {
+      u1()
+      u2()
+    }
+  }, [targetUserId])
 
   const [start, end] = dayRange(day)
   const rows = useMemo(
@@ -55,21 +94,20 @@ export default function ActivityHistoryPage() {
     [all, start, end]
   )
 
-  // Actividades que ya están en una sugerencia pendiente o aprobada no se pueden volver a elegir (HU-60).
-  // Las de una sugerencia descartada no se sugieren solas (HU-61), pero se pueden elegir a mano.
   const { blocked, discarded } = useMemo(() => {
     const blocked = new Map<string, 'PENDING' | 'APPROVED'>()
     const discarded = new Set<string>()
-    suggestions.forEach((s) => s.activityIds.forEach((id) => {
-      if (s.status === 'DISCARDED') discarded.add(id)
-      else blocked.set(id, s.status)
-    }))
+    suggestions.forEach((s) =>
+      s.activityIds.forEach((id) => {
+        if (s.status === 'DISCARDED') discarded.add(id)
+        else blocked.set(id, s.status)
+      })
+    )
     return { blocked, discarded }
   }, [suggestions])
 
   const selectable = useMemo(() => rows.filter((r) => !blocked.has(r.id)), [rows, blocked])
 
-  // Si cambia el día o una actividad deja de estar disponible, se limpia lo seleccionado que ya no aplica.
   useEffect(() => {
     setSelected((prev) => new Set([...prev].filter((id) => selectable.some((r) => r.id === id))))
   }, [selectable])
@@ -78,7 +116,6 @@ export default function ActivityHistoryPage() {
   const selectedSeconds = totalSeconds(selectedRows)
   const daySeconds = totalSeconds(rows)
 
-  // Desglose con porcentaje exacto sobre el total del día para la barra segmentada
   const breakdown = useMemo(() => {
     const totals = new Map<string, { name: string; seconds: number; count: number }>()
     let grandTotal = 0
@@ -105,30 +142,41 @@ export default function ActivityHistoryPage() {
     }
   }, [rows, apps])
 
-  const toggle = (id: string) => setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const n = new Set(prev)
+      n.has(id) ? n.delete(id) : n.add(id)
+      return n
+    })
+
   const allSelected = selectable.length > 0 && selected.size === selectable.length
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(selectable.map((r) => r.id)))
 
   const removeSelected = async () => {
     if (!window.confirm(`¿Eliminar ${selected.size} actividad(es)? Esta acción no se puede deshacer.`)) return
     setBusy(true)
-    try { await Promise.all([...selected].map((id) => activitiesService.remove(id))) } finally { setBusy(false) }
+    try {
+      await Promise.all([...selected].map((id) => activitiesService.remove(id)))
+    } finally {
+      setBusy(false)
+    }
   }
 
-  // HU-60: una sugerencia con exactamente lo que la persona seleccionó.
   const suggestSelected = async () => {
-    if (!profile || selectedRows.length === 0) return
-    setBusy(true); setNotice(null)
+    if (!targetUserId || selectedRows.length === 0) return
+    setBusy(true)
+    setNotice(null)
     try {
-      await timeSuggestionsService.create(buildSuggestion(selectedRows, profile.id, (d) => appNameOf(d, apps)))
+      await timeSuggestionsService.create(buildSuggestion(selectedRows, targetUserId, (d) => appNameOf(d, apps)))
       setNotice({ text: `Se creó 1 sugerencia con ${selectedRows.length} actividad(es) (${fmtDur(selectedSeconds)}).`, link: true })
       setSelected(new Set())
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
-  // HU-61: el sistema agrupa solo las actividades disponibles del día en bloques de trabajo.
   const suggestDay = async () => {
-    if (!profile) return
+    if (!targetUserId) return
     setNotice(null)
     const available = rows.filter((r) => !blocked.has(r.id) && !discarded.has(r.id))
     if (available.length === 0) return setNotice({ text: 'No hay actividades disponibles para sugerir en este día.' })
@@ -140,22 +188,33 @@ export default function ActivityHistoryPage() {
     }
     setBusy(true)
     try {
-      await Promise.all(valid.map((g) => timeSuggestionsService.create(buildSuggestion(g, profile.id, (d) => appNameOf(d, apps)))))
+      await Promise.all(valid.map((g) => timeSuggestionsService.create(buildSuggestion(g, targetUserId, (d) => appNameOf(d, apps)))))
       const used = valid.reduce((n, g) => n + g.length, 0)
       setNotice({
         text: `Se generaron ${valid.length} sugerencia(s) con ${used} actividad(es).` + (skipped ? ` ${skipped} actividad(es) muy cortas quedaron sin agrupar.` : ''),
         link: true,
       })
       setSelected(new Set())
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const base = profile ? homeRouteForRole(profile.role) : ''
+  const base = homeRouteForRole('OPERATOR')
 
   return (
     <div className="module-page">
-      <h1>Historial de actividades</h1>
-      <p className="page-subtitle">Actividad registrada del día · solo tú puedes ver tu historial</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+        <div>
+          <h1>{targetLabel}</h1>
+          <p className="page-subtitle">{subtitle}</p>
+        </div>
+        {onBack && (
+          <button type="button" className="btn btn-ghost" onClick={onBack}>
+            {backLabel}
+          </button>
+        )}
+      </div>
 
       {notice && (
         <div className="alert alert-success">
@@ -165,23 +224,42 @@ export default function ActivityHistoryPage() {
 
       <div className="toolbar">
         <input type="date" value={day} max={todayStr()} onChange={(e) => e.target.value && setDay(e.target.value)} />
-        {day !== todayStr() && <button className="btn btn-ghost btn-sm" onClick={() => setDay(todayStr())}>Hoy</button>}
-        <button className="btn btn-ghost push-right" disabled={busy || rows.length === 0} onClick={suggestDay}>Sugerir horas del día</button>
-        <button className="btn" disabled={selected.size === 0 || busy} onClick={suggestSelected}>
-          Generar sugerencia con las seleccionadas{selected.size > 0 ? ` (${fmtDur(selectedSeconds)})` : ''}
-        </button>
-        <button className="btn btn-danger" disabled={selected.size === 0 || busy} onClick={removeSelected}>
-          Eliminar{selected.size > 0 ? ` (${selected.size})` : ''}
-        </button>
+        {day !== todayStr() && (
+          <button className="btn btn-ghost btn-sm" onClick={() => setDay(todayStr())}>
+            Hoy
+          </button>
+        )}
+        {allowActions && (
+          <>
+            <button className="btn btn-ghost push-right" disabled={busy || rows.length === 0} onClick={suggestDay}>
+              Sugerir horas del día
+            </button>
+            <button className="btn" disabled={selected.size === 0 || busy} onClick={suggestSelected}>
+              Generar sugerencia con las seleccionadas{selected.size > 0 ? ` (${fmtDur(selectedSeconds)})` : ''}
+            </button>
+            <button className="btn btn-danger" disabled={selected.size === 0 || busy} onClick={removeSelected}>
+              Eliminar{selected.size > 0 ? ` (${selected.size})` : ''}
+            </button>
+          </>
+        )}
       </div>
 
       <div className="stats-grid">
-        <div className="stat-card"><span className="stat-label">Tiempo capturado</span><span className="stat-value">{fmtDur(daySeconds)}</span></div>
-        <div className="stat-card"><span className="stat-label">Actividades</span><span className="stat-value">{rows.length}</span></div>
-        <div className="stat-card"><span className="stat-label">Seleccionado</span><span className="stat-value">{fmtDur(selectedSeconds)}</span><span className="stat-sub">{selected.size} actividad(es)</span></div>
+        <div className="stat-card">
+          <span className="stat-label">Tiempo capturado</span>
+          <span className="stat-value">{fmtDur(daySeconds)}</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Actividades</span>
+          <span className="stat-value">{rows.length}</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Seleccionado</span>
+          <span className="stat-value">{fmtDur(selectedSeconds)}</span>
+          <span className="stat-sub">{selected.size} actividad(es)</span>
+        </div>
       </div>
 
-      {/* Barra segmentada proporcional con porcentajes al terminar de sumar */}
       <div className="card" style={{ marginBottom: '1.1rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
           <h2 style={{ margin: 0 }}>Por aplicación o dominio</h2>
@@ -189,7 +267,9 @@ export default function ActivityHistoryPage() {
         </div>
 
         {breakdown.totalSeconds === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>Sin tiempo registrado en este día.</p>
+          <p className="muted" style={{ margin: 0 }}>
+            Sin tiempo registrado en este día.
+          </p>
         ) : (
           <>
             <div
@@ -229,9 +309,7 @@ export default function ActivityHistoryPage() {
                   />
                   <strong>{seg.name}</strong>
                   <span>— {fmtDur(seg.seconds)}</span>
-                  <span style={{ fontWeight: 600, color: seg.color }}>
-                    ({seg.percentage.toFixed(1)}%)
-                  </span>
+                  <span style={{ fontWeight: 600, color: seg.color }}>({seg.percentage.toFixed(1)}%)</span>
                 </div>
               ))}
             </div>
@@ -239,27 +317,49 @@ export default function ActivityHistoryPage() {
         )}
       </div>
 
-      {loading ? <p>Cargando…</p> : (
+      {loading ? (
+        <p>Cargando…</p>
+      ) : (
         <table className="data-table">
           <thead>
             <tr>
-              <th style={{ width: 32 }}><input type="checkbox" checked={allSelected} disabled={selectable.length === 0} onChange={toggleAll} aria-label="Seleccionar todas" /></th>
-              <th>Horario</th><th>Aplicación</th><th>Página / Ventana</th><th className="num">Duración</th>
+              <th style={{ width: 32 }}>
+                <input type="checkbox" checked={allSelected} disabled={selectable.length === 0} onChange={toggleAll} aria-label="Seleccionar todas" />
+              </th>
+              <th>Horario</th>
+              <th>Aplicación</th>
+              <th>Página / Ventana</th>
+              <th className="num">Duración</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={5} className="muted">No hay actividades capturadas este día.</td></tr>}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="muted">
+                  No hay actividades capturadas este día.
+                </td>
+              </tr>
+            )}
             {rows.map((a) => {
               const state = blocked.get(a.id)
               const label = resolveAppLabel(a, apps)
               return (
                 <tr key={a.id} className={state ? 'row-muted' : ''}>
-                  <td><input type="checkbox" checked={selected.has(a.id)} disabled={!!state} onChange={() => toggle(a.id)} aria-label={`Seleccionar ${a.title}`} /></td>
-                  <td>{fmtTime(a.startTime)} – {fmtTime(a.endTime)}</td>
+                  <td>
+                    <input type="checkbox" checked={selected.has(a.id)} disabled={!!state} onChange={() => toggle(a.id)} aria-label={`Seleccionar ${a.title}`} />
+                  </td>
+                  <td>
+                    {fmtTime(a.startTime)} – {fmtTime(a.endTime)}
+                  </td>
                   <td>
                     <strong>{label}</strong>
-                    {state && <span className={'pill ' + (state === 'APPROVED' ? 'ok' : 'neutral')} style={{ marginLeft: '.4rem' }}>{state === 'APPROVED' ? 'Registrada' : 'En sugerencia'}</span>}
-                    <br /><small className="muted">{a.domain || a.source}</small>
+                    {state && (
+                      <span className={'pill ' + (state === 'APPROVED' ? 'ok' : 'neutral')} style={{ marginLeft: '.4rem' }}>
+                        {state === 'APPROVED' ? 'Registrada' : 'En sugerencia'}
+                      </span>
+                    )}
+                    <br />
+                    <small className="muted">{a.domain || a.source}</small>
                   </td>
                   <td>{a.title}</td>
                   <td className="num">{fmtDur(a.duration)}</td>
@@ -269,10 +369,250 @@ export default function ActivityHistoryPage() {
           </tbody>
         </table>
       )}
-      <p className="footnote">
-        Estas actividades aún no son horas oficiales. Selecciona las que quieras o usa «Sugerir horas del día», revisa el resultado en
-        «Sugerencias de horas» y, al aprobarlas, pasarán a «Registro de tiempos». Para borrar una actividad que ya está en una sugerencia, primero elimina la sugerencia.
-      </p>
     </div>
   )
+}
+
+function SuperuserHierarchyPanel() {
+  const [admins, setAdmins] = useState<HierarchyUser[]>([])
+  const [operators, setOperators] = useState<HierarchyUser[]>([])
+  const [selectedUser, setSelectedUser] = useState<HierarchyUser | null>(null)
+  const [savingId, setSavingId] = useState<string | null>(null)
+  const [loadingUsers, setLoadingUsers] = useState(true)
+
+  useEffect(() => {
+    const load = async () => {
+      setLoadingUsers(true)
+      try {
+        const snap = await getDocs(collection(db, 'users'))
+        const adm: HierarchyUser[] = []
+        const ops: HierarchyUser[] = []
+        snap.forEach((d) => {
+          const data = d.data() as Omit<HierarchyUser, 'id'>
+          const u: HierarchyUser = { id: d.id, ...data }
+          if (u.role === 'ADMIN') adm.push(u)
+          if (u.role === 'OPERATOR') ops.push(u)
+        })
+        setAdmins(adm)
+        setOperators(ops)
+      } finally {
+        setLoadingUsers(false)
+      }
+    }
+    void load()
+  }, [])
+
+  const handleAssignAdmin = async (operatorId: string, adminId: string) => {
+    setSavingId(operatorId)
+    try {
+      const val = adminId || null
+      await updateDoc(doc(db, 'users', operatorId), { assignedAdminId: val })
+      setOperators((prev) => prev.map((o) => (o.id === operatorId ? { ...o, assignedAdminId: val } : o)))
+    } finally {
+      setSavingId(null)
+    }
+  }
+
+  if (selectedUser) {
+    return (
+      <ActivityDetailView
+        targetUserId={selectedUser.id}
+        targetLabel={`Historial — ${selectedUser.name || selectedUser.email || selectedUser.id}`}
+        subtitle="Vista de supervisión del Superusuario"
+        onBack={() => setSelectedUser(null)}
+        backLabel="Volver a administradores y colaboradores"
+        allowActions={false}
+      />
+    )
+  }
+
+  return (
+    <div className="module-page">
+      <h1>Administradores y colaboradores</h1>
+      <p className="page-subtitle">Asigna colaboradores a cada administrador y revisa cualquier historial</p>
+
+      {loadingUsers ? (
+        <p>Cargando estructura…</p>
+      ) : (
+        <>
+          <div className="stats-grid" style={{ marginBottom: '1.1rem' }}>
+            {admins.map((adm) => {
+              const team = operators.filter((op) => op.assignedAdminId === adm.id)
+              return (
+                <div key={adm.id} className="card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                    <div>
+                      <strong style={{ fontSize: '1.05rem' }}>{adm.name || adm.email || adm.id}</strong>
+                      <div className="muted" style={{ fontSize: '0.85rem' }}>
+                        Administrador · {team.length} colaborador(es)
+                      </div>
+                    </div>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedUser(adm)}>
+                      Ver historial
+                    </button>
+                  </div>
+
+                  {team.length === 0 ? (
+                    <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+                      Sin colaboradores asignados.
+                    </p>
+                  ) : (
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.5rem' }}>
+                      {team.map((op) => (
+                        <li
+                          key={op.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            paddingTop: '0.5rem',
+                            borderTop: '1px solid rgba(148, 163, 184, 0.2)',
+                          }}
+                        >
+                          <span>{op.name || op.email || op.id}</span>
+                          <button type="button" className="btn btn-sm" onClick={() => setSelectedUser(op)}>
+                            Ver historial
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="card">
+            <h2 style={{ marginTop: 0 }}>Asignación de colaboradores a administradores</h2>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Administrador asignado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {operators.map((op) => (
+                  <tr key={op.id}>
+                    <td>{op.name || op.email || op.id}</td>
+                    <td>
+                      <select
+                        value={op.assignedAdminId || ''}
+                        disabled={savingId === op.id}
+                        onChange={(e) => handleAssignAdmin(op.id, e.target.value)}
+                      >
+                        <option value="">Sin asignar</option>
+                        {admins.map((adm) => (
+                          <option key={adm.id} value={adm.id}>
+                            {adm.name || adm.email || adm.id}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function AdminTeamHistoryPanel({ adminId }: { adminId: string }) {
+  const [team, setTeam] = useState<HierarchyUser[]>([])
+  const [selectedOp, setSelectedOp] = useState<HierarchyUser | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const loadTeam = async () => {
+      setLoading(true)
+      try {
+        const snap = await getDocs(collection(db, 'users'))
+        const list: HierarchyUser[] = []
+        snap.forEach((d) => {
+          const data = d.data() as Omit<HierarchyUser, 'id'>
+          if (data.role === 'OPERATOR' && data.assignedAdminId === adminId) {
+            list.push({ id: d.id, ...data })
+          }
+        })
+        setTeam(list)
+      } finally {
+        setLoading(false)
+      }
+    }
+    if (adminId) void loadTeam()
+  }, [adminId])
+
+  if (selectedOp) {
+    return (
+      <ActivityDetailView
+        targetUserId={selectedOp.id}
+        targetLabel={`Historial de ${selectedOp.name || selectedOp.email || selectedOp.id}`}
+        subtitle="Revisa el historial de este colaborador o regresa para consultar otro"
+        onBack={() => setSelectedOp(null)}
+        backLabel="Volver a mis colaboradores"
+        allowActions={true}
+      />
+    )
+  }
+
+  return (
+    <div className="module-page">
+      <h1>Mis colaboradores</h1>
+      <p className="page-subtitle">Selecciona un colaborador asignado a tu cargo para ver su historial</p>
+
+      {loading ? (
+        <p>Cargando colaboradores…</p>
+      ) : team.length === 0 ? (
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            No tienes colaboradores asignados actualmente.
+          </p>
+        </div>
+      ) : (
+        <div className="stats-grid">
+          {team.map((collab) => (
+            <div key={collab.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <strong>{collab.name || collab.email || collab.id}</strong>
+                <div className="muted" style={{ fontSize: '0.85rem' }}>
+                  Colaborador
+                </div>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => setSelectedOp(collab)}>
+                Ver historial
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function OperatorSilentView() {
+  return (
+    <div className="module-page">
+      <h1>Inicio</h1>
+      <p className="page-subtitle">Espacio de trabajo del colaborador</p>
+    </div>
+  )
+}
+
+export default function ActivityHistoryPage() {
+  const { profile } = useAuth()
+
+  if (!profile) return null
+
+  if (profile.role === 'SUPERUSER') {
+    return <SuperuserHierarchyPanel />
+  }
+
+  if (profile.role === 'ADMIN') {
+    return <AdminTeamHistoryPanel adminId={profile.id} />
+  }
+
+  return <OperatorSilentView />
 }

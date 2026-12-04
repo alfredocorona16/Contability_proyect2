@@ -13,7 +13,6 @@ import { notificationsService } from '../modules/notifications/notificationsServ
 import { checkMyDeadlines } from '../modules/notifications/deadlineAlerts'
 import { initials } from '../services/period'
 import { can } from '../services/permissions'
-import QuickTimer from '../modules/timeTracker/QuickTimer'
 import SessionTimer from '../modules/timeTracker/SessionTimer'
 import { Role } from '../models'
 import PanelUser from '../modules/panel_user/PanelUser'
@@ -28,7 +27,8 @@ interface NavItem {
 const nav = (
   base: string,
   extra: NavItem[] = [],
-  withClients = true
+  withClients = true,
+  includeTeamPanel = true
 ): NavItem[] => [
   { label: 'Dashboard', to: base },
   ...(withClients
@@ -38,7 +38,14 @@ const nav = (
   { label: 'Tablero Kanban', to: `${base}/kanban` },
   { label: 'Registro de tiempos', to: `${base}/time-tracker` },
   { label: 'Rutas de campo', to: `${base}/field-routes` },
-  { label: 'Historial de actividades', to: `${base}/activities` },
+  ...(includeTeamPanel
+    ? [
+        {
+          label: 'Administradores y colaboradores',
+          to: `${base}/activities`
+        }
+      ]
+    : []),
   { label: 'Sugerencias de horas', to: `${base}/suggestions` },
   ...(withClients
     ? [
@@ -56,41 +63,73 @@ const nav = (
   { label: 'Mi perfil', to: `${base}/panel-user` }
 ]
 
-// Superusuario y Administrador comparten menú.
-const ADMIN_NAV = nav('/admin', [
-  {
-    label: 'Usuarios',
-    to: '/admin/users',
-    section: 'Administración'
-  },
-  {
-    label: 'Aplicaciones',
-    to: '/admin/tracked-apps',
-    section: 'Administración'
-  },
-  {
-    label: 'Tarifas por cliente',
-    to: '/admin/rates',
-    section: 'Administración'
-  },
-  {
-    label: 'Costo por hora',
-    to: '/admin/costs',
-    section: 'Administración'
-  }
-])
+const ADMIN_NAV = nav(
+  '/admin',
+  [
+    {
+      label: 'Usuarios',
+      to: '/admin/users',
+      section: 'Administración'
+    },
+    {
+      label: 'Aplicaciones',
+      to: '/admin/tracked-apps',
+      section: 'Administración'
+    },
+    {
+      label: 'Tarifas por cliente',
+      to: '/admin/rates',
+      section: 'Administración'
+    },
+    {
+      label: 'Costo por hora',
+      to: '/admin/costs',
+      section: 'Administración'
+    }
+  ],
+  true,
+  true
+)
 
-const NAV_BY_ROLE: Record<Role, NavItem[]> = {
+const SUPERVISOR_NAV = nav(
+  '/supervisor',
+  [
+    {
+      label: 'Usuarios',
+      to: '/supervisor/users',
+      section: 'Administración'
+    },
+    {
+      label: 'Aplicaciones',
+      to: '/supervisor/tracked-apps',
+      section: 'Administración'
+    },
+    {
+      label: 'Tarifas por cliente',
+      to: '/supervisor/rates',
+      section: 'Administración'
+    },
+    {
+      label: 'Costo por hora',
+      to: '/supervisor/costs',
+      section: 'Administración'
+    }
+  ],
+  true,
+  true
+)
+
+const NAV_BY_ROLE: Partial<Record<Role | 'SUPERVISOR', NavItem[]>> = {
   SUPERUSER: ADMIN_NAV,
+  SUPERVISOR: SUPERVISOR_NAV,
   ADMIN: ADMIN_NAV,
-  SUPERVISOR: nav('/supervisor'),
-  OPERATOR: nav('/operator', [], false)
+  OPERATOR: nav('/operator', [], false, false)
 }
 
-const ROLE_LABEL: Record<Role, string> = {
+const ROLE_LABEL: Partial<Record<Role | 'SUPERVISOR', string>> = {
   SUPERUSER: 'Superusuario',
-  ADMIN: 'Administrador',
   SUPERVISOR: 'Supervisor',
+  ADMIN: 'Administrador',
   OPERATOR: 'Operador / Colaborador'
 }
 
@@ -160,6 +199,7 @@ function NavIcon({ label }: { label: string }) {
           <circle cx="12" cy="10" r="3" />
         </svg>
       )
+    case 'Administradores y colaboradores':
     case 'Historial de actividades':
       return (
         <svg {...props}>
@@ -268,7 +308,6 @@ export default function AppLayout() {
   const [loadingCheck, setLoadingCheck] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  // Cerrar menú móvil con tecla Escape
   useEffect(() => {
     if (!mobileMenuOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -278,7 +317,6 @@ export default function AppLayout() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileMenuOpen])
 
-  // ===== SEGURIDAD ORIGINAL =====
   useEffect(() => {
     const checkPasswordStatus = async () => {
       if (!profile?.id) {
@@ -311,11 +349,19 @@ export default function AppLayout() {
     void checkPasswordStatus()
   }, [profile?.id])
 
+  const normalizedRole = String(profile?.role || '').trim().toUpperCase()
+  const isSupervisor =
+    normalizedRole === 'SUPERVISOR' || normalizedRole === 'SUPERUSER'
+  const showSessionTimer =
+    normalizedRole === 'OPERATOR' || normalizedRole === 'ADMIN'
   const isSessionReady = Boolean(
-    profile?.id && profile?.active && !loadingCheck && !mustChangePassword
+    profile?.id &&
+      profile?.active &&
+      !loadingCheck &&
+      !mustChangePassword &&
+      !isSupervisor
   )
 
-  // ===== NOTIFICACIONES EXISTENTES (ESPERA A QUE LA SESIÓN ESTÉ LISTA) =====
   useEffect(() => {
     if (!isSessionReady || !profile?.id) {
       setUnread(0)
@@ -328,7 +374,6 @@ export default function AppLayout() {
     )
   }, [isSessionReady, profile?.id])
 
-  // ===== SINCRONIZACIÓN DE ESTADO DEL AGENTE EN FIRESTORE =====
   useEffect(() => {
     if (!profile?.id || loadingCheck) return
 
@@ -338,7 +383,7 @@ export default function AppLayout() {
     void setDoc(
       userDocRef,
       {
-        agentActive: isSessionReady,
+        agentActive: isSupervisor ? false : isSessionReady,
         agentUpdatedAt: serverTimestamp()
       },
       { merge: true }
@@ -348,9 +393,8 @@ export default function AppLayout() {
         err
       )
     })
-  }, [isSessionReady, loadingCheck, profile?.id])
+  }, [isSessionReady, isSupervisor, loadingCheck, profile?.id])
 
-  // ===== NOTIFICACIONES GRATUITAS NUEVAS =====
   useEffect(() => {
     if (!isSessionReady || !profile?.id) return
 
@@ -387,7 +431,6 @@ export default function AppLayout() {
     )
   }
 
-  // ===== CAMBIO OBLIGATORIO DE CONTRASEÑA =====
   if (mustChangePassword) {
     return (
       <main
@@ -423,7 +466,9 @@ export default function AppLayout() {
   }
 
   const base = homeRouteForRole(profile.role)
-  const items = NAV_BY_ROLE[profile.role]
+  const roleKey = normalizedRole as Role | 'SUPERVISOR'
+  const items = NAV_BY_ROLE[roleKey] ?? nav(base, [], false, false)
+  const roleLabel = ROLE_LABEL[roleKey] ?? profile.role
   const canCreateTask = can(profile.role, 'tasks.create')
 
   const handleLogout = async () => {
@@ -511,14 +556,12 @@ export default function AppLayout() {
           </button>
 
           <span className="role-badge">
-            {ROLE_LABEL[profile.role]}
+            {roleLabel}
           </span>
 
           <span className="topbar-spacer" />
 
-          <SessionTimer active={isSessionReady} />
-
-          <QuickTimer />
+          {showSessionTimer && <SessionTimer active={isSessionReady} />}
 
           {canCreateTask && (
             <button
