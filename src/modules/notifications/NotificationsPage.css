@@ -1,0 +1,334 @@
+/* src/modules/notifications/NotificationsPage.css */
+.notifications-page-slate {
+  --np-bg-top: #1E293B;           /* Slate 800 */
+  --np-bg-mid: #0F172A;           /* Slate 900 */
+  --np-bg-edge: #020617;          /* Slate 950 */
+  --np-border-input: #334155;     /* Slate 700 */
+  --np-border-card: rgba(255, 255, 255, 0.08);
+  --np-text-main: #F8FAFC;        /* Slate 50 */
+  --np-text-pure: #FFFFFF;
+  --np-text-label: #CBD5E1;       /* Slate 300 */
+  --np-text-muted: #94A3B8;       /* Slate 400 */
+  --np-text-placeholder: #64748B; /* Slate 500 */
+  --np-accent: #38BDF8;           /* Sky 400 */
+  --np-accent-hover: #7DD3FC;     /* Sky 300 */
+  --np-btn-start: #0284C7;        /* Sky 600 */
+  --np-btn-end: #2563EB;          /* Blue 600 */
+  --np-error-text: #FCA5A5;       /* Red 300 */
+  --np-error-bg: rgba(239, 68, 68, 0.12);
+  --np-success-text: #34D399;     /* Emerald 400 */
+  --np-success-bg: rgba(16, 185, 129, 0.12);
+
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1;
+  background: radial-gradient(
+    circle at top,
+    var(--np-bg-top) 0%,
+    var(--np-bg-mid) 55%,
+    var(--np-bg-edge) 100%
+  );
+  color: var(--np-text-main);
+  padding: 2.25rem 2rem;
+}
+
+.notifications-page-slate .np-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Cabecera */
+.notifications-page-slate .np-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.notifications-page-slate .np-title {
+  color: var(--np-text-pure);
+  margin: 0 0 0.25rem 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.notifications-page-slate .np-subtitle {
+  color: var(--np-text-muted);
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.notifications-page-slate .np-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.notifications-page-slate .np-badge-unread {
+  background-color: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--np-accent);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notifications-page-slate .np-badge-clear {
+  background-color: rgba(51, 65, 85, 0.45);
+  border: 1px solid var(--np-border-card);
+  color: var(--np-text-muted);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.notifications-page-slate .np-mark-all-btn {
+  background-color: var(--np-bg-top);
+  border: 1px solid var(--np-border-input);
+  color: var(--np-text-label);
+  border-radius: 9px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.notifications-page-slate .np-mark-all-btn:hover {
+  border-color: var(--np-accent);
+  color: var(--np-accent-hover);
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+/* Estado vacío */
+.notifications-page-slate .np-empty-card {
+  background-color: var(--np-bg-mid);
+  border: 1px dashed var(--np-border-input);
+  border-radius: 14px;
+  padding: 3.25rem 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.55);
+}
+
+.notifications-page-slate .np-empty-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: var(--np-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+}
+
+.notifications-page-slate .np-empty-title {
+  color: var(--np-text-pure);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.notifications-page-slate .np-empty-desc {
+  color: var(--np-text-muted);
+  font-size: 0.88rem;
+  max-width: 440px;
+}
+
+/* Lista de notificaciones */
+.notifications-page-slate .np-list-card {
+  background-color: var(--np-bg-mid);
+  border: 1px solid var(--np-border-card);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 25px -5px rgba(2, 6, 23, 0.65);
+}
+
+.notifications-page-slate .np-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notifications-page-slate .np-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.95rem;
+  padding: 1.05rem 1.35rem;
+  border-bottom: 1px solid var(--np-border-card);
+  transition: background-color 0.18s ease, padding-left 0.18s ease;
+}
+
+.notifications-page-slate .np-item:last-child {
+  border-bottom: none;
+}
+
+.notifications-page-slate .np-item.unread {
+  background-color: rgba(56, 189, 248, 0.06);
+  cursor: pointer;
+}
+
+.notifications-page-slate .np-item.unread:hover {
+  background-color: rgba(56, 189, 248, 0.11);
+  padding-left: 1.55rem;
+}
+
+.notifications-page-slate .np-item:not(.unread):hover {
+  background-color: rgba(30, 41, 59, 0.45);
+}
+
+.notifications-page-slate .np-item.urgent.unread {
+  background-color: rgba(239, 68, 68, 0.08);
+}
+
+.notifications-page-slate .np-item.urgent.unread:hover {
+  background-color: rgba(239, 68, 68, 0.13);
+}
+
+/* Indicador circular */
+.notifications-page-slate .np-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--np-border-input);
+  margin-top: 0.38rem;
+  flex-shrink: 0;
+}
+
+.notifications-page-slate .np-item.unread .np-dot {
+  background-color: var(--np-accent);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+
+.notifications-page-slate .np-item.urgent .np-dot {
+  background-color: var(--np-error-text);
+  box-shadow: 0 0 8px rgba(252, 165, 165, 0.7);
+}
+
+/* Contenido de la notificación */
+.notifications-page-slate .np-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notifications-page-slate .np-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.notifications-page-slate .np-item-title {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--np-text-label);
+  overflow-wrap: anywhere;
+}
+
+.notifications-page-slate .np-item.unread .np-item-title {
+  color: var(--np-text-pure);
+  font-weight: 600;
+}
+
+.notifications-page-slate .np-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.notifications-page-slate .np-pill-new {
+  background-color: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--np-accent);
+  padding: 0.14rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.notifications-page-slate .np-pill-urgent {
+  background-color: var(--np-error-bg);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--np-error-text);
+  padding: 0.14rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.notifications-page-slate .np-item-message {
+  color: var(--np-text-muted);
+  font-size: 0.87rem;
+  line-height: 1.45;
+  margin-top: 0.28rem;
+  overflow-wrap: anywhere;
+}
+
+.notifications-page-slate .np-item-time {
+  color: var(--np-text-placeholder);
+  font-size: 0.78rem;
+  margin-top: 0.35rem;
+}
+
+/* Nota informativa al pie */
+.notifications-page-slate .np-footnote {
+  margin-top: 1.5rem;
+  background-color: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--np-border-card);
+  border-radius: 12px;
+  padding: 0.95rem 1.15rem;
+  color: var(--np-text-muted);
+  font-size: 0.83rem;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.notifications-page-slate .np-footnote-icon {
+  color: var(--np-accent);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ===== Responsivo Tablet y Celular (<= 820px) ===== */
+@media (max-width: 820px) {
+  .notifications-page-slate {
+    padding: 1.25rem 1rem;
+  }
+
+  .notifications-page-slate .np-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .notifications-page-slate .np-item {
+    padding: 0.95rem 1rem;
+  }
+
+  .notifications-page-slate .np-item.unread:hover {
+    padding-left: 1rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .notifications-page-slate .np-mark-all-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
