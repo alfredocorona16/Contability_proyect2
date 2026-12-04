@@ -18,7 +18,7 @@ npm run dev
 2. Habilita **Cloud Firestore** (modo producción).
 3. Despliega las reglas incluidas en `firestore.rules`:
    ```bash
-   firebase deploy --only firestore:rules
+   firebase deploy --only firestore:rules 
    ```
 4. Crea el **primer usuario SUPERUSER** manualmente (paso único, hasta tener
    panel de invitaciones):
