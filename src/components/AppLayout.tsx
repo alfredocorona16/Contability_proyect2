@@ -15,6 +15,7 @@ import { initials } from '../services/period'
 import { can } from '../services/permissions'
 import QuickTimer from '../modules/timeTracker/QuickTimer'
 import SessionTimer from '../modules/timeTracker/SessionTimer'
+import ActiveCallBanner from '../clientCalls/ActiveCallBanner'
 import { Role } from '../models'
 import PanelUser from '../modules/panel_user/PanelUser'
 import './AppLayout.css'
@@ -573,6 +574,8 @@ export default function AppLayout() {
             Salir
           </button>
         </header>
+
+        <ActiveCallBanner />
 
         <main className="content">
           <Outlet />

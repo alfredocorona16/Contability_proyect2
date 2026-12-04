@@ -18,6 +18,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { LEVEL_LABEL, entryLevel, formatClock } from '../../services/billing'
 import { entryDate } from '../../services/period'
 import { Client, Project, Task, TimeEntry } from '../../models'
+import CallSimulatorBar from '../../clientCalls/CallSimulatorBar'
+import CallSummaryTable from '../../clientCalls/CallSummaryTable'
 
 const WEEKLY_GOAL_SECONDS = 40 * 3600
 const DAY = 86400000
@@ -132,8 +134,6 @@ export default function TimeTrackerPage() {
     setDescription('')
   }
 
-
-
   const remaining = Math.max(0, WEEKLY_GOAL_SECONDS - timer.weekSeconds)
   const hm = (s: number) => `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
   const activeTask = timer.active ? tasks.find((t) => t.id === timer.active!.taskId) : null
@@ -150,6 +150,9 @@ export default function TimeTrackerPage() {
         }}>Solicitar registro extemporáneo</button>
       </header>
       <p className="page-subtitle">{isOperator ? 'Tu tiempo capturado' : 'Tiempo capturado por el equipo'} · vinculado a tarea y cliente</p>
+
+      <CallSimulatorBar />
+      <CallSummaryTable />
 
       <dialog ref={lateDialog} aria-label="Solicitar registro extemporáneo"
         onClose={() => setLateOpen(false)}
