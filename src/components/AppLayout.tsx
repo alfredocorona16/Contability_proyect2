@@ -9,6 +9,7 @@ import { can } from '../services/permissions'
 import { setDesktopAgentSession } from '../services/desktop_agente'
 import QuickTimer from '../modules/timeTracker/QuickTimer'
 import SessionTimer from '../modules/timeTracker/SessionTimer'
+import ActiveCallBanner from '../clientCalls/ActiveCallBanner'
 import { Role } from '../models'
 import PanelUser from '../modules/panel_user/PanelUser'
 
@@ -338,6 +339,8 @@ export default function AppLayout() {
             Salir
           </button>
         </header>
+
+        <ActiveCallBanner />
 
         <main className="content">
           <Outlet />

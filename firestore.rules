@@ -659,5 +659,33 @@ service cloud.firestore {
 
       allow delete: if reviewer();
     }
+
+    // ==========================================
+    // LLAMADAS DE CLIENTES Y MINUTOS MUERTOS
+    // ==========================================
+
+    match /callLogs/{callId} {
+      allow read: if isSignedIn() && isActive()
+        && (resource.data.accountantId == request.auth.uid || reviewer());
+
+      allow create: if isSignedIn() && isActive()
+        && request.resource.data.accountantId == request.auth.uid
+        && request.resource.data.status in ['active', 'completed']
+        && request.resource.data.durationSeconds is number
+        && request.resource.data.durationSeconds >= 0
+        && request.resource.data.deadMinutes is number
+        && request.resource.data.deadMinutes >= 0;
+
+      allow update: if isSignedIn() && isActive()
+        && (resource.data.accountantId == request.auth.uid || reviewer())
+        && request.resource.data.accountantId == resource.data.accountantId
+        && request.resource.data.status in ['active', 'completed']
+        && request.resource.data.durationSeconds is number
+        && request.resource.data.durationSeconds >= 0
+        && request.resource.data.deadMinutes is number
+        && request.resource.data.deadMinutes >= 0;
+
+      allow delete: if reviewer();
+    }
   }
 }
