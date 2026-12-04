@@ -6,7 +6,9 @@ import { notificationsService } from '../modules/notifications/notificationsServ
 import { checkMyDeadlines } from '../modules/notifications/deadlineAlerts'
 import { initials } from '../services/period'
 import { can } from '../services/permissions'
+import { setDesktopAgentSession } from '../services/desktop_agente'
 import QuickTimer from '../modules/timeTracker/QuickTimer'
+import SessionTimer from '../modules/timeTracker/SessionTimer'
 import { Role } from '../models'
 import PanelUser from '../modules/panel_user/PanelUser'
 
@@ -99,6 +101,7 @@ export default function AppLayout() {
   const [mustChangePassword, setMustChangePassword] = useState(false)
   const [loadingCheck, setLoadingCheck] = useState(true)
 
+  // ===== NOTIFICACIONES EXISTENTES =====
   useEffect(() => {
     if (!profile) return
 
@@ -108,6 +111,7 @@ export default function AppLayout() {
     )
   }, [profile])
 
+  // ===== SEGURIDAD ORIGINAL =====
   useEffect(() => {
     const checkPasswordStatus = async () => {
       if (!profile) return
@@ -137,14 +141,20 @@ export default function AppLayout() {
     void checkPasswordStatus()
   }, [profile])
 
+  const isSessionReady = Boolean(
+    profile?.id && profile?.active && !loadingCheck && !mustChangePassword
+  )
+
+  // ===== ACTIVACIÓN AUTOMÁTICA DEL AGENTE AL INICIAR SESIÓN =====
   useEffect(() => {
-    if (
-      !profile?.active ||
-      loadingCheck ||
-      mustChangePassword
-    ) {
-      return
-    }
+    if (!isSessionReady || !profile?.id) return
+
+    void setDesktopAgentSession(profile.id, true)
+  }, [isSessionReady, profile?.id])
+
+  // ===== NOTIFICACIONES GRATUITAS NUEVAS =====
+  useEffect(() => {
+    if (!isSessionReady || !profile?.id) return
 
     const check = () => {
       void checkMyDeadlines(profile.id).catch((err) => {
@@ -162,12 +172,7 @@ export default function AppLayout() {
     return () => {
       window.removeEventListener('focus', check)
     }
-  }, [
-    profile?.id,
-    profile?.active,
-    loadingCheck,
-    mustChangePassword
-  ])
+  }, [isSessionReady, profile?.id])
 
   if (!profile) return null
 
@@ -184,6 +189,7 @@ export default function AppLayout() {
     )
   }
 
+  // ===== CAMBIO OBLIGATORIO DE CONTRASEÑA =====
   if (mustChangePassword) {
     return (
       <main
@@ -223,6 +229,7 @@ export default function AppLayout() {
   const canCreateTask = can(profile.role, 'tasks.create')
 
   const handleLogout = async () => {
+    await setDesktopAgentSession(profile.id, false)
     await logout()
     navigate('/login', { replace: true })
   }
@@ -273,6 +280,8 @@ export default function AppLayout() {
           </span>
 
           <span className="topbar-spacer" />
+
+          <SessionTimer active={isSessionReady} />
 
           <QuickTimer />
 
